@@ -1,0 +1,1 @@
+Diag-only visual RC. Install preview 0.1.2 and setup 0.1.1, choose install/update, restart. Exact previous XML accepted and included for rollback; unknown bytes rejected. Same snapshot backend. Native AF3 poster dimensions and Info_Panel, vertical focus-driven row shift; keyboard unchanged. Xbox rendering and navigation unverified.
