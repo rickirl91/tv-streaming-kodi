@@ -57,6 +57,12 @@ class Miami(unittest.TestCase):
             self.assertEqual(row.find('itemlayout').get('width'),'view_poster_itemlayout_w')
             self.assertEqual(row.find('itemlayout').get('height'),'view_poster_itemlayout_h')
         self.assertEqual(len(tree.findall('.//include[@content="Info_Panel"]')),2)
+    def test_native_fanart_masks(self):
+        data=(SRC/core.WINDOW).read_text()
+        self.assertNotIn('diffuse="diffuse/flixart_reflect.png"',data)
+        for size in ('1280x720','1440x810','1600x900'):
+            self.assertIn('special://skin/extras/diffuse/flixart/'+size+'/flixart_reflect.png',data)
+        self.assertIn('effect="fade" start="100" end="0" time="180" condition="Control.HasFocus(9002)"',data)
     def test_compile(self):
         for p in SRC.glob('*.py'):compile(p.read_bytes(),str(p),'exec')
         manifest=ET.parse(SRC/'addon.xml')
