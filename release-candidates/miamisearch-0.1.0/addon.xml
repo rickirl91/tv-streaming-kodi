@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="script.tvstreaming.miamisearch" name="TV Streaming - Miami Search (Diag RC)" version="0.1.0" provider-name="TV Streaming">
+ <requires><import addon="xbmc.python" version="3.0.0"/><import addon="plugin.video.themoviedb.helper" version="6.22.7"/></requires>
+ <extension point="xbmc.python.script" library="default.py"><provides>executable</provides></extension>
+ <extension point="xbmc.python.pluginsource" library="plugin.py"><provides>video</provides></extension>
+ <extension point="xbmc.addon.metadata"><summary lang="en_GB">Native Miami Search diagnostic preview</summary><description lang="en_GB">One combined snapshot; two cached poster rows. No background service. Existing Search remains unchanged.</description><platform>all</platform><license>MIT</license></extension>
+</addon>
