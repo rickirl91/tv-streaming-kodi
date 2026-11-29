@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="script.tvstreaming.diagsearchbutton" name="TV Streaming - Diag Search Button (RC)" version="0.1.0" provider-name="TV Streaming">
+  <requires><import addon="xbmc.python" version="3.0.0"/><import addon="script.tvstreaming.diagsearch" version="0.1.0"/></requires>
+  <extension point="xbmc.python.script" library="default.py"/>
+  <extension point="xbmc.addon.metadata"><summary lang="en_GB">Reversible diag-only original Search button test</summary><description lang="en_GB">Explicit apply and restore of exact Arctic Fuse 3.5.11 XML; no service. Shared file edit, profile-scoped route.</description><platform>all</platform><license>MIT</license></extension>
+</addon>

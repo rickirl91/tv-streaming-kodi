@@ -1,0 +1,2 @@
+# Diag Search Button 0.1.0 RC
+Only diag can apply or restore. Installs separately from Diag Search 0.1.0. The shared AF3 Includes_Home.xml is edited only after explicit confirmation; original route remains for non-diag profiles. The full upstream v3.5.11 Git blob hash is checked before any edit. Existing unexpected modifications are rejected. Restore before uninstalling Diag Search or updating the skin. Restart Kodi after apply/restore. No background service. No results redesign. Xbox live validation pending.
