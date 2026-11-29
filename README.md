@@ -6,11 +6,11 @@ This project builds the shared **Cricky** streaming experience on Xbox Kodi with
 
 ## Current installers (direct ZIP)
 
-Use the [current installation page](https://rickirl91.github.io/tv-streaming-kodi/) for the latest published ZIPs and the [archive](https://rickirl91.github.io/tv-streaming-kodi/archive/) for rollback versions. Backup v0.1.3 is a transfer/backup candidate; Xbox acceptance and full restoration are not verified.
+Use the [current installation page](https://rickirl91.github.io/tv-streaming-kodi/) for the latest published ZIPs and the [archive](https://rickirl91.github.io/tv-streaming-kodi/archive/) for rollback versions. Backup v0.1.4 is a transfer/backup candidate; Xbox acceptance and full restoration are not verified.
 
 | Component | Current published ZIP |
 | --- | --- |
-| script.tvstreaming.backup | [script.tvstreaming.backup-0.1.3.zip](script.tvstreaming.backup-0.1.3.zip) |
+| script.tvstreaming.backup | [script.tvstreaming.backup-0.1.4.zip](script.tvstreaming.backup-0.1.4.zip) |
 | script.tvstreaming.miamisearch | [script.tvstreaming.miamisearch-0.1.3-RC.zip](script.tvstreaming.miamisearch-0.1.3-RC.zip) |
 | script.tvstreaming.miamisearchlauncher | [script.tvstreaming.miamisearchlauncher-0.1.2-RC.zip](script.tvstreaming.miamisearchlauncher-0.1.2-RC.zip) |
 | plugin.video.streamrow | [plugin.video.streamrow-0.3.3-RC.zip](plugin.video.streamrow-0.3.3-RC.zip) |
