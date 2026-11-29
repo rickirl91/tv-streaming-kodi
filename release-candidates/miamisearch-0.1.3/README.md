@@ -1,0 +1,2 @@
+# Miami Search 0.1.3 RC
+Final diag visual polish. Install the matching setup launcher 0.1.2. Upgrade exact 0.1.2 skin XML; rollback to the included exact prior XML. Adds native overlay, metadata where supplied, editable query and preserves v0.1.2 row scroll and native dimensions. Native keyboard is unchanged; theme settings are not modified. One combined search per query, no service, original Home Search untouched. Xbox requery/scroll/rendering and playback acceptance remain pending.
