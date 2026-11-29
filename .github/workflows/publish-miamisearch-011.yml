@@ -1,0 +1,31 @@
+name: Build and verify Miami Search 0.1.1 RC
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-miamisearch-011.yml'
+      - 'tools/build-miamisearch-011.py'
+      - 'tests/test_miamisearch_011.py'
+      - 'release-candidates/miamisearch-0.1.1/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_miamisearch_011.py -v
+      - run: python tools/build-miamisearch-011.py
+      - run: grep '  script.tvstreaming.miamisearch-0.1.1-RC.zip$' SHA256SUMS.txt | sha256sum -c -
+      - name: Publish tested Search-only ZIP
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add script.tvstreaming.miamisearch-0.1.1-RC.zip SHA256SUMS.txt index.html
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish tested Miami Search 0.1.1 RC"
+          git push origin HEAD:main
