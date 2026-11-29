@@ -94,3 +94,4 @@ d7e4778dc536631bb9b574a637965728365cbabe3a44cf28cf77d401772a5327  plugin.video.s
 9678b56a466554c3e3a99cd60991ea86b688c84ef344c7bea2fb05bba3cf3c85  script.tvstreaming.diagsetup-0.2.0-RC.zip
 c276e162a05d8c449c58bd839e8b0d348d01ffb626cce55754cd3f3f9b28aa8d  script.tvstreaming.diagsetup-0.2.1-RC.zip
 f8c777ec2bfa9ef47c84c11f7c5508b2c82182e11a80c9d3e6e87be22f23fae3  script.tvstreaming.diagsetup-0.2.2-RC.zip
+a179dff6c47f17e3aa9c0f2fc2e591180394b7e306ba6544376646ee360ae751  script.tvstreaming.diagsearchbutton-0.1.0-RC.zip
