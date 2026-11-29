@@ -96,3 +96,4 @@ c276e162a05d8c449c58bd839e8b0d348d01ffb626cce55754cd3f3f9b28aa8d  script.tvstrea
 f8c777ec2bfa9ef47c84c11f7c5508b2c82182e11a80c9d3e6e87be22f23fae3  script.tvstreaming.diagsetup-0.2.2-RC.zip
 a179dff6c47f17e3aa9c0f2fc2e591180394b7e306ba6544376646ee360ae751  script.tvstreaming.diagsearchbutton-0.1.0-RC.zip
 b14d7c7d706fa95467f08f54aa7b149ed480acf862230a8934ec130e010f2ce2  script.tvstreaming.miamisearch-0.1.0-RC.zip
+2aacdc6b25f6b5e892272c8478470f944fa5966be1771d3141eef17bc2c1a651  script.tvstreaming.miamisearch-0.1.1-RC.zip
