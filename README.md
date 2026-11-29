@@ -6,16 +6,21 @@ This project builds the shared **Cricky** streaming experience on Xbox Kodi with
 
 ## Current installers (direct ZIP)
 
-| Component | Current ZIP | Purpose |
-| --- | --- | --- |
-| Next Episode (RC) | `service.tvstreaming.nextepisode-0.2.0-RC.zip` | Opt-in Cricky Next Episode, Cancel and Still Watching |
-| Home Personalisation (RC) | `plugin.video.tvstreaming.homepersonalisation-0.1.5-RC.zip` | Hidden Gems widget rename with preview and guarded restore |
-| Lazy Wall | `script.tvstreaming.lazywall-0.3.1-RC.zip` | Poster wall, paging, details, playback and trailers |
-| StreamRow | `plugin.video.streamrow-0.3.2-RC.zip` | See All-first catalogue widgets and the Hidden Gems hero correction |
-| Bulk Setup | `script.tvstreaming.bulksetup-0.1.0-RC.zip` | One-time safe migration of supported homepage catalogue rows |
-| Catalogue & Preset | `plugin.video.tvstreaming.catalogue-0.2.3.zip` | Original navigation preset and optional playback link |
+Use the [current installation page](https://rickirl91.github.io/tv-streaming-kodi/) for the latest published ZIPs and the [archive](https://rickirl91.github.io/tv-streaming-kodi/archive/) for rollback versions. Backup v0.1.1 is a transfer/backup candidate; Xbox acceptance and full restoration are not verified.
 
-Install through Kodi **Settings → Add-ons → Install from zip file → rickirl91**. Once Bulk Setup has been applied successfully, **do not rerun it** just because Lazy Wall is updated.
+| Component | Current published ZIP |
+| --- | --- |
+| script.tvstreaming.backup | [script.tvstreaming.backup-0.1.1.zip](script.tvstreaming.backup-0.1.1.zip) |
+| script.tvstreaming.miamisearch | [script.tvstreaming.miamisearch-0.1.3-RC.zip](script.tvstreaming.miamisearch-0.1.3-RC.zip) |
+| script.tvstreaming.miamisearchlauncher | [script.tvstreaming.miamisearchlauncher-0.1.2-RC.zip](script.tvstreaming.miamisearchlauncher-0.1.2-RC.zip) |
+| plugin.video.streamrow | [plugin.video.streamrow-0.3.3-RC.zip](plugin.video.streamrow-0.3.3-RC.zip) |
+| plugin.video.tvstreaming.homepersonalisation | [plugin.video.tvstreaming.homepersonalisation-0.1.18-RC.zip](plugin.video.tvstreaming.homepersonalisation-0.1.18-RC.zip) |
+| script.tvstreaming.lazywall | [script.tvstreaming.lazywall-0.3.1-RC.zip](script.tvstreaming.lazywall-0.3.1-RC.zip) |
+| service.tvstreaming.nextepisode | [service.tvstreaming.nextepisode-0.2.5-RC.zip](service.tvstreaming.nextepisode-0.2.5-RC.zip) |
+| plugin.video.tvstreaming.catalogue | [plugin.video.tvstreaming.catalogue-0.2.3.zip](plugin.video.tvstreaming.catalogue-0.2.3.zip) |
+| script.tvstreaming.bulksetup | [script.tvstreaming.bulksetup-0.1.0-RC.zip](script.tvstreaming.bulksetup-0.1.0-RC.zip) |
+
+Install through Kodi **Settings → Add-ons → Install from zip file → rickirl91**. Do not rerun Bulk Setup just because Lazy Wall is updated.
 
 ## Verified and outstanding
 
@@ -27,8 +32,8 @@ Install through Kodi **Settings → Add-ons → Install from zip file → rickir
 
 ## Repository layout
 
-- Root: current direct-install ZIPs, selected rollback ZIPs, `index.html`, active release notes and repository metadata.
-- `zips/`: legacy Kodi repository package URLs — **not moved**.
+- Root: current direct-install ZIPs, current diagnostics, `index.html`, active release notes and repository metadata. Rollback versions are in `archive/releases/`.
+- `zips/`: legacy Kodi repository package URLs — **not moved**; the ZIP browser also links Backup.
 - `tools/` and `.github/workflows/`: reproducible v0.3.1 build tooling — retained.
 - `archive/releases/`: older superseded direct-install versions.
 - `archive/notes/`: historical readmes and release tests.
