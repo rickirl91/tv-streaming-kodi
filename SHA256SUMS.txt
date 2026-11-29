@@ -100,3 +100,5 @@ b14d7c7d706fa95467f08f54aa7b149ed480acf862230a8934ec130e010f2ce2  script.tvstrea
 8911e978316d387069d0412fc065cdee65654bbc46ab1d5e0972a4b48ecf27c6  script.tvstreaming.miamisearchlauncher-0.1.0-RC.zip
 65a1f9efe3e42b0cf27e9bf93549b8592326997593c330175374aeab5f2b81a8  script.tvstreaming.miamisearch-0.1.2-RC.zip
 ca35703d4cec1337762ba9e75bd209e4572baad92753eb3635be92f2a4d1947b  script.tvstreaming.miamisearchlauncher-0.1.1-RC.zip
+34e2b5641a640dfa76d0c3d292d7ceb04a9f314b82dc987f91dea1e50fdc5a9d  script.tvstreaming.miamisearch-0.1.3-RC.zip
+3e8ed3097f2e5ee5a7a0164c759c15f900d4a26f7194827cd58c0ca02c79930f  script.tvstreaming.miamisearchlauncher-0.1.2-RC.zip
