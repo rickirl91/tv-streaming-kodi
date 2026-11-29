@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="script.tvstreaming.miamisearchlauncher" name="TV Streaming - Miami Search Setup (Diag RC)" version="0.1.0" provider-name="TV Streaming">
+ <requires><import addon="xbmc.python" version="3.0.0"/><import addon="script.tvstreaming.miamisearch" version="0.1.1"/></requires>
+ <extension point="xbmc.python.script" library="default.py"><provides>executable</provides></extension>
+ <extension point="xbmc.addon.metadata"><summary lang="en_GB">Unambiguous program launcher for Miami Search 0.1.1</summary><description lang="en_GB">Opens the existing Miami Search install, launch and remove menu. No service or skin edits on launch.</description><platform>all</platform><license>MIT</license></extension>
+</addon>
