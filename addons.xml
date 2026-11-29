@@ -60,5 +60,5 @@
       <license>MIT</license>
     </extension>
   </addon>
-  <addon id="script.tvstreaming.backup" name="TV Streaming Backup" version="0.1.9" provider-name="TV Streaming"><requires><import addon="xbmc.python" version="3.0.0"/></requires><extension point="xbmc.python.script" library="default.py"/><extension point="xbmc.addon.metadata"><summary lang="en_GB">Private LAN backup transfer</summary><description lang="en_GB">Test secure transfer and export a candidate Kodi backup to a paired Mac. Isolated restore rehearsal only; live restore is not enabled.</description><platform>all</platform><license>MIT</license></extension></addon>
+  <addon id="script.tvstreaming.backup" name="TV Streaming Backup" version="0.1.10" provider-name="TV Streaming"><requires><import addon="xbmc.python" version="3.0.0"/></requires><extension point="xbmc.python.script" library="default.py"/><extension point="xbmc.addon.metadata"><summary lang="en_GB">Private LAN backup transfer</summary><description lang="en_GB">Test secure transfer and export a candidate Kodi backup to a paired Mac. Isolated restore rehearsal only; live restore is not enabled.</description><platform>all</platform><license>MIT</license></extension></addon>
 </addons>
