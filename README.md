@@ -10,7 +10,7 @@ Use the [current installation page](https://rickirl91.github.io/tv-streaming-kod
 
 | Component | Current published ZIP |
 | --- | --- |
-| script.tvstreaming.profilesetup | [script.tvstreaming.profilesetup-0.2.4-Guest-RC.zip](script.tvstreaming.profilesetup-0.2.4-Guest-RC.zip) — Guest RC; direct install only |
+| script.tvstreaming.profilesetup | [script.tvstreaming.profilesetup-0.2.5-Guest-RC.zip](script.tvstreaming.profilesetup-0.2.5-Guest-RC.zip) — Guest RC; direct install only |
 | script.tvstreaming.backup | [script.tvstreaming.backup-0.1.10.zip](script.tvstreaming.backup-0.1.10.zip) |
 | script.tvstreaming.miamisearch | [script.tvstreaming.miamisearch-0.1.3-RC.zip](script.tvstreaming.miamisearch-0.1.3-RC.zip) |
 | script.tvstreaming.miamisearchlauncher | [script.tvstreaming.miamisearchlauncher-0.1.2-RC.zip](script.tvstreaming.miamisearchlauncher-0.1.2-RC.zip) |
