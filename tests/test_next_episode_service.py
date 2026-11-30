@@ -101,6 +101,8 @@ class ServiceTests(unittest.TestCase):
     def setUp(self):
         self.profile, self.playing, self.paused = "Cricky", True, False
         self.upnext, self.queued, self.enabled, self.order = False, 1, True, "default"
+        self.adult_opt_in, self.provider_autoplay = False, False
+        self.shared_database = False
         self.kodi = SimpleNamespace(
             Player=object, PLAYLIST_VIDEO=1, LOGWARNING=2, executebuiltin=Mock(),
             getInfoLabel=lambda key: self.profile, getSkinDir=lambda: "skin.arctic.fuse.3",
@@ -111,13 +113,16 @@ class ServiceTests(unittest.TestCase):
                                 getSetting=lambda key: self.order if key == "player_episode_groups"
                                 else "tmdbmovies.json play_episode")
         with patch.dict(sys.modules, {
-                "xbmc": self.kodi, "xbmcaddon": SimpleNamespace(Addon=lambda _: addon),
+            "xbmc": self.kodi, "xbmcaddon": SimpleNamespace(Addon=lambda addon_id: SimpleNamespace(
+                getSettingBool=lambda key: self.provider_autoplay)
+                if addon_id == "plugin.video.tmdbmovies" else addon),
                 "xbmcgui": SimpleNamespace(Window=lambda _: Mock(), WindowXMLDialog=object),
-                "xbmcvfs": SimpleNamespace(translatePath=lambda _: "/profiles/" + self.profile),
+                "xbmcvfs": SimpleNamespace(translatePath=self.translate),
         }):
             spec = importlib.util.spec_from_file_location("next_service_test", ROOT / "service.py")
             self.module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(self.module)
+        addon.getSettingBool = lambda key: self.adult_opt_in if key == "adult_profile_autoplay" else self.enabled
         self.module.Overlay = Mock(side_effect=lambda *args: Mock(choice=None))
         self.module.validate_player = Mock(return_value=True)
         self.player = Mock(events=deque(), lock=Lock())
@@ -136,6 +141,12 @@ class ServiceTests(unittest.TestCase):
                            title="Second", art="")
         self.target["url"] = self.module.playback_url("123", self.target, "tmdbmovies.json")
         self.service.controller.begin(self.target)
+
+    def translate(self, uri):
+        root = "/userdata/profiles/" + self.profile
+        if uri == "special://database/":
+            return ("/userdata" if self.shared_database else root) + "/Database"
+        return "/userdata" if uri == "special://masterprofile/" else root
 
     def test_native_service_adapter(self):
         candidate = Path(__file__).resolve().parent / "native_service_candidate.py"
@@ -164,6 +175,7 @@ class ServiceTests(unittest.TestCase):
         return {
             "System.AddonIsEnabled(service.upnext)": self.upnext,
             "System.AddonIsEnabled(plugin.video.themoviedb.helper)": True,
+            "System.AddonIsEnabled(plugin.video.tmdbmovies)": True,
             "Player.Playing": self.playing and not self.paused,
             "Player.Paused": self.paused,
             "Window.IsVisible(fullscreenvideo)": self.playing,
@@ -259,4 +271,28 @@ class ServiceTests(unittest.TestCase):
         self.end(1)
         self.module.validate_player.return_value = False
         self.service.step(3)
+        self.kodi.executebuiltin.assert_not_called()
+
+    def test_guest_requires_own_opt_in_directory_and_no_provider_autoplay(self):
+        self.profile = "Guest"
+        self.assertIsNone(self.module.active_route())
+        self.adult_opt_in = True
+        self.assertEqual(self.module.active_route(), ("/userdata/profiles/Guest", "tmdbmovies.json", "default"))
+        self.shared_database = True
+        self.assertIsNone(self.module.active_route())
+        self.shared_database = False
+        self.provider_autoplay = True
+        self.assertIsNone(self.module.active_route())
+        self.provider_autoplay = False
+        self.profile = "Ross"
+        self.assertIsNone(self.module.active_route())
+        self.profile = "Guest"
+        self.module.xbmcvfs.translatePath = lambda _: "/userdata"
+        self.assertIsNone(self.module.active_route())
+
+    def test_profile_switch_discards_pending_cricky_successor(self):
+        self.end(1)
+        self.profile, self.adult_opt_in = "Guest", True
+        self.service.step(3)
+        self.assertIsNone(self.service.controller.target)
         self.kodi.executebuiltin.assert_not_called()

@@ -1,8 +1,9 @@
-"""Cricky playback adapter. Kodi callbacks enqueue; the service owns decisions."""
+"""Profile-scoped playback adapter. Kodi callbacks enqueue playback events."""
 import math
 import json
 import re
 from collections import deque
+from pathlib import Path
 from threading import Lock, Thread
 from time import monotonic
 
@@ -19,6 +20,9 @@ from overlay import Overlay
 
 HELPER = "plugin.video.themoviedb.helper"
 SERVICE = "service.tvstreaming.nextepisode"
+SEPARATE_ADULTS = {"guest", "ricky", "christine"}
+TMDB_MOVIES = "plugin.video.tmdbmovies"
+ADULT_PLAYERS = {"tmdbmovies.json", "tvstreaming.tmdbmovies.json"}
 
 
 class Player(xbmc.Player):
@@ -120,13 +124,29 @@ def resolve(current, filename, report=lambda reason: None):
 
 
 def active_route():
-    if (xbmc.getInfoLabel("System.ProfileName").strip().casefold() != "cricky"
+    profile = xbmc.getInfoLabel("System.ProfileName").strip().casefold()
+    if (profile != "cricky" and profile not in SEPARATE_ADULTS
             or xbmc.getSkinDir() != "skin.arctic.fuse.3"
-            or not xbmcaddon.Addon(SERVICE).getSettingBool("exclusive_autoplay")
             or xbmc.getCondVisibility("System.AddonIsEnabled(service.upnext)")
             or not xbmc.getCondVisibility(f"System.AddonIsEnabled({HELPER})")
             or xbmc.PlayList(xbmc.PLAYLIST_VIDEO).size() > 1):
         return None
+    settings = xbmcaddon.Addon(SERVICE)
+    if not settings.getSettingBool("exclusive_autoplay" if profile == "cricky" else "adult_profile_autoplay"):
+        return None
+    profile_path = xbmcvfs.translatePath("special://profile/")
+    if profile != "cricky":
+        master_path = xbmcvfs.translatePath("special://masterprofile/")
+        database_path = xbmcvfs.translatePath("special://database/")
+        if not all(Path(path).is_absolute() for path in (profile_path, master_path, database_path)):
+            return None
+        root, master, database = (Path(path).resolve() for path in (profile_path, master_path, database_path))
+        if (root.parent != master / "profiles" or root.name.casefold() != profile or database != root / "Database"
+                or not xbmc.getCondVisibility(f"System.AddonIsEnabled({TMDB_MOVIES})")):
+            return None
+        provider = xbmcaddon.Addon(TMDB_MOVIES)
+        if any(provider.getSettingBool(key) for key in ("tmdb_upnext_enabled", "auto_scrape_next_episode")):
+            return None
     helper = xbmcaddon.Addon(HELPER)
     order = helper.getSetting("player_episode_groups")
     if order not in ("default", "group"):
@@ -134,7 +154,10 @@ def active_route():
     setting = helper.getSetting("default_player_episodes")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+\.json play_episode", setting):
         return None
-    return xbmcvfs.translatePath("special://profile/"), setting.split()[0], order
+    filename = setting.split()[0]
+    if profile != "cricky" and filename not in ADULT_PLAYERS:
+        return None
+    return profile_path, filename, order
 
 
 def validate_player(filename, order):
