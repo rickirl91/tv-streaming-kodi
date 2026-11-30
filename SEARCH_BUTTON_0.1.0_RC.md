@@ -1,0 +1,3 @@
+# Search Button 0.1.0 RC
+
+Cricky-only AF3 3.5.12 patch, adapted from the Diag Search Button. Safe Search 0.2.0 required. Native Search must remain disabled during apply and restart. Re-enable Search after restart; navigation into Search opens the keyboard directly. The shared skin XML is changed only after an exact upstream hash check and a verified original-file checkpoint. Other profiles retain their original route. Restore before skin updates or removing Safe Search. Local XML/rollback-guard tests: 9 passed; Xbox acceptance and disaster recovery remain unverified. No automatic repository updates.
