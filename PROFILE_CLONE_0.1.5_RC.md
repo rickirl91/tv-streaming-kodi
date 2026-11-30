@@ -1,0 +1,3 @@
+# Profile Clone 0.1.5 RC
+
+Adds optional read-only diagnostic report export to a dedicated local Mac diagnostic receiver, reusing the existing Backup receiver's approved TLS certificate and pairing. No raw setting values, arbitrary identifiers, raw routes, history, GUID values or credential data included in the report. Receiver helper supplied separately; no new internet service. Clone rules and guards unchanged. Local suite: 61 tests passed (including inherited cases and loopback TLS/authentication/hash checks). Actual Xbox/Mac transfer remains unverified. Keep Apply on hold. No automatic update.
