@@ -159,3 +159,4 @@ faf479127fc92a05b99a2b5195ab48d5a295b85ca3bffd768981cce34ec08503  script.tvstrea
 f53cced5b7ffbda43c71ba626eb0eaea4ca1b65cbf83a98637860c9e13f3341a  script.tvstreaming.profileclone-0.2.4-RC.zip
 8b2271af894f3e88bbcf3099f172a026a232468807e1dfdbb4d00648a1c6afa9  script.tvstreaming.profileclone-0.2.5-RC.zip
 41e616b75e8f2e9d4f59326aeb01bab617da290025022298ef5e14133bccaddf  script.tvstreaming.profileclone-0.3.0-RC.zip
+464d9b28fa4fabcf3c988dd04dec4e219769eaf84ab559fe76a13871b5f0233f  script.tvstreaming.guestrefinement-0.3.1-RC.zip
