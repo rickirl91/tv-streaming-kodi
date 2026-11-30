@@ -155,3 +155,4 @@ fd2c8b2776a0a2eca165809f2ac0a37b4e4d100f8a17208c3c952142d5a67ac5  zips/script.tv
 a4838243a9831a1da35c8f6c9edc753c71e005906c76ae53cf68473732826112  script.tvstreaming.profileclone-0.2.0-preview.zip
 d5600ec1d7797b9a449d1b08c85d558eb3b5450527e82a9c798f6c53c3bcddb3  script.tvstreaming.profileclone-0.2.1-RC.zip
 faf479127fc92a05b99a2b5195ab48d5a295b85ca3bffd768981cce34ec08503  script.tvstreaming.profileclone-0.2.2-RC.zip
+0f04eb8e278e7a933c347fed499a0b9f34649c3c971348db45bcba7c0bdb8577  script.tvstreaming.profileclone-0.2.3-RC.zip
