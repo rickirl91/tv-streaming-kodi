@@ -162,3 +162,4 @@ f53cced5b7ffbda43c71ba626eb0eaea4ca1b65cbf83a98637860c9e13f3341a  script.tvstrea
 464d9b28fa4fabcf3c988dd04dec4e219769eaf84ab559fe76a13871b5f0233f  script.tvstreaming.guestrefinement-0.3.1-RC.zip
 0f33bb61f0524b03c027c1495d0ab4f9e431f448bb2974bbf056ac752fa6b9b9  script.tvstreaming.adultnavigation-0.3.2-RC.zip
 0e4dce9d858d354766ead87a762c51f78e6269a35545d08bdbc577226546c83e  script.tvstreaming.navigationfocus-0.3.3-RC.zip
+33cfa3898f6bbc9a9615d9f11bc6c2c6b3647daacde170a334e724cb23bdb921  plugin.video.tvstreaming.guestprogress-0.3.4-RC.zip
