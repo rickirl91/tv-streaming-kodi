@@ -1,0 +1,3 @@
+# Profile Clone 0.1.3 RC
+
+Expands reviewed skin presentation families and public StreamRow route forms. Preserves approved source widget metadata and destination-only GUI subsections. Distinguishes unknown route and visual-field blockers; compact preview groups settings by component, detailed preview remains available. Excludes connection settings and competing autoplay activation. Native Master mode, scope, unknown-setting HOLD and verified destination checkpoint remain. 35 local synthetic-fixture tests passed; live Cricky coverage, playback, full restoration, and Guest isolation remain unverified. Preview only pending review; no automatic updates.
