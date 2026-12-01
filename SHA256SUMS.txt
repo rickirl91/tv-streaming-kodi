@@ -168,3 +168,4 @@ f6a9f78b22a90c93c90e37ec4838ee62882b2fadc4078a58c4080a11ca77f58c  plugin.video.t
 752efca828390e24e6691ce17f0a530397a8b18747603a0a30fd48c86281c474  plugin.video.tvstreaming.guestprogress-0.3.7-RC.zip
 dc91670ed9ead7a90c61da07e8935909decd798de9560440e92749de0b5e8174  plugin.video.tvstreaming.guestprogress-0.3.8-RC.zip
 79493be43f465be4c84c84779de00dba36ca9653f1bfd0016f248c42952900dd  script.tvstreaming.adultsetup-0.4.0-RC.zip
+75586c4c26c077a8c1857080ba7a7f9b990f5b5251756b2b056057c0df61bce0  script.tvstreaming.adultsetup-0.4.1-RC.zip
