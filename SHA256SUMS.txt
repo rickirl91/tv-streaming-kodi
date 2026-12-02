@@ -171,3 +171,4 @@ dc91670ed9ead7a90c61da07e8935909decd798de9560440e92749de0b5e8174  plugin.video.t
 75586c4c26c077a8c1857080ba7a7f9b990f5b5251756b2b056057c0df61bce0  script.tvstreaming.adultsetup-0.4.1-RC.zip
 7d4581869a80de35aa4758730c6ffeb4dcd95d7b426dde14fc7cdd67a45f8c24  script.tvstreaming.adultsetup-0.4.2-RC.zip
 502294f4f59c0345c9679d322a8e1fcb00f0cef62e528d0c42fa870491570746  script.tvstreaming.adultsetup-0.4.3-RC.zip
+cde6264198eb1e469592c689fc5c9b4a2ac5ff0b4cc89ccc171b528ae7cdcf35  script.tvstreaming.adultsetup-0.4.4-RC.zip
