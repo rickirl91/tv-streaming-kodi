@@ -178,3 +178,4 @@ cde6264198eb1e469592c689fc5c9b4a2ac5ff0b4cc89ccc171b528ae7cdcf35  script.tvstrea
 3d7c98c745df812b726dd26768744530604c48b707656feaec4651f32892d8a9  plugin.video.tvstreaming.curated-0.5.2-RC.zip
 ed9ae747b3ac09d8853feba0ff627910b7a1a46312f965fcb3e5854016e2eea1  plugin.video.tvstreaming.curated-0.5.3-RC.zip
 eda20268f9643795d95f290f73dc76dacc2fe6f54ff7c4ac749792b2bbad3a4a  plugin.video.tvstreaming.curated-0.5.4-RC.zip
+6b11695f5379ad25c585656d5e4f8c4a5106d6dc33b60c0706f1f74b3a3d82a2  plugin.video.tvstreaming.curated-0.5.5-RC.zip
