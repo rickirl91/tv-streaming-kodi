@@ -11,7 +11,7 @@ Use the [current installation page](https://rickirl91.github.io/tv-streaming-kod
 | Component | Current published ZIP |
 | --- | --- |
 | script.tvstreaming.searchbutton | [script.tvstreaming.searchbutton-0.1.0-RC.zip](script.tvstreaming.searchbutton-0.1.0-RC.zip) — Cricky-only Search button patch for AF3 3.5.12; exact checkpoint and restart; Xbox acceptance pending |
-| script.tvstreaming.profileclone | [script.tvstreaming.profileclone-0.1.5-RC.zip](script.tvstreaming.profileclone-0.1.5-RC.zip) — clone-first Guest pilot; preview only until reviewed |
+| script.tvstreaming.profileclone | [script.tvstreaming.profileclone-0.3.0-RC.zip](script.tvstreaming.profileclone-0.3.0-RC.zip) — inactive Guest clone with verified checkpoint and guarded recovery |
 | script.tvstreaming.profilesetup | [script.tvstreaming.profilesetup-0.2.5-Guest-RC.zip](script.tvstreaming.profilesetup-0.2.5-Guest-RC.zip) — Guest RC; direct install only |
 | script.tvstreaming.backup | [script.tvstreaming.backup-0.1.10.zip](script.tvstreaming.backup-0.1.10.zip) |
 | script.tvstreaming.miamisearch | [script.tvstreaming.miamisearch-0.1.3-RC.zip](script.tvstreaming.miamisearch-0.1.3-RC.zip) |
