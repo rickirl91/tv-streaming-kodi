@@ -5,7 +5,7 @@ import hashlib, zipfile, ast, xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[2]
 HERE=Path(__file__).resolve().parent
 BASE=ROOT/'plugin.video.tvstreaming.curated-0.5.32~rc1.zip'
-OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.38~rc1.zip'
+OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.39~rc1.zip'
 PREFIX='plugin.video.tvstreaming.curated/'
 def build():
     # Match the tracked Git blob, not a similarly named replacement.
@@ -18,6 +18,12 @@ def build():
         assert old.testzip() is None
         entries={info.filename:old.read(info) for info in old.infolist()}
     entries.update(overlays)
+    # Preserve the existing supervised Cricky test and bind its one handoff to the observer.
+    helper=PREFIX+'youtube_parent_playback.py'
+    old=entries[helper].decode('utf-8')
+    anchor='        launch(target)\n        return True'
+    if old.count(anchor)!=1:raise ValueError('Unexpected parent playback helper')
+    entries[helper]=old.replace(anchor,"        from youtube_parent_observe import observe\n        return observe(video,guard,dialog,lambda:launch(target))").encode('utf-8')
     for name,value in entries.items():
         if name.endswith('.py'):ast.parse(value,filename=name)
         if name.endswith('.xml'):ET.fromstring(value)

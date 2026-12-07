@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="plugin.video.tvstreaming.curated" name="TV Streaming Child Profile Setup" version="0.5.38~rc1" provider-name="TV Streaming">
+<addon id="plugin.video.tvstreaming.curated" name="TV Streaming Child Profile Setup" version="0.5.39~rc1" provider-name="TV Streaming">
   <requires><import addon="xbmc.python" version="3.0.0"/></requires>
   <extension point="xbmc.python.script" library="default.py"/>
   <extension point="xbmc.python.pluginsource" library="directory.py"><provides>video</provides></extension>

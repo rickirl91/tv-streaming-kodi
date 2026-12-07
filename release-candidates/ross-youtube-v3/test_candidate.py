@@ -271,6 +271,23 @@ class PlayerObservationTests(unittest.TestCase):
             o=Observation(V);o.event('av_started','opaque',True);o.event(event);o.event('ended')
             self.assertEqual(o.report()['terminal'],event);self.assertTrue(o.report()['playlist_multiple'])
             self.assertFalse(o.report()['child_playback_enabled'])
+
+class SupervisedPackageTests(unittest.TestCase):
+    def test_existing_parent_gate_and_observer_wiring(self):
+        root=Path(tmp.name)/PREFIX
+        helper=(root/'youtube_parent_playback.py').read_text()
+        self.assertIn('if not y.verify_selection(request,channel,video):',helper)
+        self.assertIn("return observe(video,guard,dialog,lambda:launch(target))",helper)
+        self.assertLess(helper.index('if not y.verify_selection'),helper.index('return observe('))
+        self.assertIn('Supervised playback only',helper)
+        obs=(root/'youtube_parent_observe.py').read_text()
+        self.assertLess(obs.index('player=Listener()'),obs.index('launch_one()'))
+        self.assertIn("active()=='cricky'",obs)
+        self.assertIn("if same_parent() and not monitor.abortRequested()",obs)
+        watchdog=(root/'ross_watchdog.py').read_text()
+        self.assertIn('Never create a ticket',watchdog)
+        self.assertIn('approved_local_file(source)',watchdog)
+        self.assertNotIn('youtube_parent_observe',watchdog)
 if __name__=='__main__':unittest.main()
 
 
