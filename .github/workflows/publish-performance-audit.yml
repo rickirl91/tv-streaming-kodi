@@ -1,0 +1,42 @@
+name: Publish manual performance audit ZIP
+on:
+  push:
+    branches: [kodi-performance-candidate]
+    paths: ['.github/workflows/publish-performance-audit.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = 06d8fde9b868144253d59e625a85baba3e289446
+          gh run download 47880848700 --name performance-audit-0.1.0 --dir "$RUNNER_TEMP/accepted"
+          name='script.tvstreaming.performanceaudit-0.1.0.zip'
+          echo "b1f4e5b5e90dcfcfac2b78af898fa9242c770fdb9902adc256a215998fafeff5  $RUNNER_TEMP/accepted/$name" | sha256sum -c -
+          test ! -e "$name"
+          cp "$RUNNER_TEMP/accepted/$name" "$name"
+          python - <<'PY'
+          from pathlib import Path
+          name='script.tvstreaming.performanceaudit-0.1.0.zip'
+          p=Path('index.html');s=p.read_text()
+          anchor='<h2>Diagnostics and alternate Search</h2>\n<ul>'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,anchor+f'\n<li><a href="{name}">{name}</a> - Manual read-only Cricky performance and Continue Watching audit. No background service or profile changes.</li>')
+          p.write_text(s)
+          p=Path('SHA256SUMS.txt');s=p.read_text()
+          assert name not in s
+          p.write_text(s.rstrip()+'\nb1f4e5b5e90dcfcfac2b78af898fa9242c770fdb9902adc256a215998fafeff5  '+name+'\n')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$name" index.html SHA256SUMS.txt
+          git commit -m "Publish optional read-only performance audit"
+          git push origin HEAD:main
