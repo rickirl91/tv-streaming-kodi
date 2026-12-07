@@ -5,6 +5,7 @@ from urllib.parse import parse_qs, urlencode
 import core
 from youtube_channel_pilot import CHANNEL_ID, VIDEO_ID, ReaderDiagnostic, client, verify_selection
 from youtube_scope import ChannelSnapshot, scope_for, check_scope, next_cursor
+import youtube_visuals as visual
 
 CONFIG = 'addon_data/' + core.ID + '/youtube-catalogue-reader.json'
 FAVOURITES = 'addon_data/' + core.ID + '/youtube-favourites.json'
@@ -143,7 +144,7 @@ def grid_route(query):
     q=parse_route(query)
     if q.get('view')!='grid':return None
     section=q.get('youtube')
-    if section in ('latest','favourites','discover') and set(q)=={'youtube','view'}:return (section,)
+    if section in ('latest','favourites','discover','channels') and set(q)=={'youtube','view'}:return (section,)
     if section=='wall' and set(q)=={'youtube','view','channel'} and CHANNEL_ID.fullmatch(q['channel']):return (section,q['channel'])
     raise ValueError('Invalid grid route')
 
@@ -269,7 +270,7 @@ def channel_banner(channel):
     return None
 
 
-def hero_art(v,channel):
+def hero_art(v,channel,modern=False):
     thumbs=v.get('thumbnails')
     if isinstance(thumbs,dict):
         for size in ('maxres','standard','high'):
@@ -278,6 +279,8 @@ def hero_art(v,channel):
             w,h=value.get('width'),value.get('height')
             if type(w) is int and type(h) is int and h>0 and w>=640 and 1.5<=w/h<=2.1 and artwork(value.get('url')):
                 return value['url']
+    if modern:
+        return artwork(v.get('thumb')) or artwork(v.get('thumbnailUrl')) or channel_banner(channel) or local_art('youtube_v3_background.png')
     return channel_banner(channel) or local_art('youtube_hero_neutral.png')
 
 
@@ -286,8 +289,13 @@ def video_item(gui,v,channels):
     li=gui.ListItem(label=title,offscreen=True)
     li.setProperty('IsPlayable','false')
     thumb=artwork(v.get('thumb'))
-    art={'fanart':hero_art(v,channels[v['channel']])}
+    modern=getattr(channels,'schema',2)==3
+    art={'fanart':hero_art(v,channels[v['channel']],modern)}
     if thumb:art.update({'thumb':thumb,'poster':thumb,'landscape':thumb,'icon':thumb})
+    if modern:
+        li.setProperty('RossYouTubeArtwork','video')
+        duration=visual.duration_label(v.get('durationSeconds',v.get('duration')))
+        if duration:li.setProperty('RossYouTubeDuration',duration)
     li.setArt(art)
     name=clean_text(channels[v['channel']].get('title'),120)
     info={'title':title,'plot':clean_text(v.get('description') or v.get('plot'),1500) or name}
@@ -300,6 +308,29 @@ def video_item(gui,v,channels):
     if type(duration) is int and 0<duration<=86400:info['duration']=duration
     li.setInfo('video',info)
     li.addContextMenuItems([('Toggle favourite','RunScript('+core.ID+',youtube-favourite,'+v['channel']+','+v['id']+')')],replaceItems=True)
+    return li
+
+
+def channel_tile_art(channel,featured=None):
+    """Native row artwork: landscape and icon are deliberately separate."""
+    logo=channel_art(channel)
+    banner=channel_banner(channel)
+    thumb=artwork((featured or {}).get('thumb'))
+    neutral=local_art(visual.card_asset(channel.get('channelId')))
+    landscape=banner or thumb or neutral
+    return {'landscape':landscape,'thumb':landscape,'poster':landscape,
+            'icon':logo or local_art('youtube_channel.png'),
+            'fanart':banner or thumb or local_art('youtube_v3_background.png'),
+            'channelcard':neutral,'channellogo':logo or local_art('youtube_channel.png')}
+
+
+def channel_item(gui,channel):
+    name=clean_text(channel.get('title'),150) or 'Approved channel'
+    li=gui.ListItem(label=name,offscreen=True)
+    li.setProperty('IsPlayable','false')
+    li.setProperty('RossYouTubeArtwork','channel')
+    li.setArt(channel_tile_art(channel))
+    li.setInfo('video',{'title':name,'plot':'Subscribed channel'})
     return li
 
 
@@ -318,12 +349,18 @@ def list_view(handle,query,root,master,guard,gui,plugin):
     else:channels=current_channels(request,root,guard,scope)
     plugin.setContent(handle,'videos')
     plugin.setPluginCategory(handle,SECTIONS_MAP.get(section,'YouTube'))
-    def add(label,target,folder=True,art=None,top=False,meta=None):
+    def add(label,target,folder=True,art=None,top=False,meta=None,featured=None):
         li=gui.ListItem(label=label,offscreen=True);li.setProperty('IsPlayable','false')
         if top:li.setProperty('SpecialSort','top')
         images={k:art for k in ('thumb','poster','landscape','icon')} if art else {}
+        if schema==3:
+            if meta:
+                images=channel_tile_art(meta,featured)
+                li.setProperty('RossYouTubeArtwork','channel')
+            else:
+                images['fanart']=hero_art(featured or {},{},True)
         if meta:
-            images['fanart']=channel_banner(meta) or local_art('youtube_hero_neutral.png')
+            if schema!=3:images['fanart']=channel_banner(meta) or local_art('youtube_hero_neutral.png')
             snippet=meta.get('snippet');description=meta.get('description') or (snippet.get('description') if isinstance(snippet,dict) else '')
             li.setInfo('video',{'title':clean_text(meta.get('title'),150),'plot':clean_text(description,1000)})
         if images:li.setArt(images)
@@ -338,6 +375,8 @@ def list_view(handle,query,root,master,guard,gui,plugin):
         if verify_selection(request,args['channel'],args['video']) and guard()==root:gui.Dialog().ok('YouTube','Playback stays disabled. Use the context menu to manage favourites.')
         return True
     if section=='channels' and not args:
+        if schema==3 and view=='home' and channels:
+            add('See all channels',url('channels',view='grid'),False,local_art('youtube_v3_card_index.png'),True)
         import youtube_order
         for key,x in youtube_order.ordered(channels,youtube_order.configured_order(root)):
             if guard()!=root:return False
@@ -356,7 +395,8 @@ def list_view(handle,query,root,master,guard,gui,plugin):
     if videos and (view=='home' or not cursor):
         meta=channels.get(channel) if channel else None
         logo=channel_art(meta) if meta else None
-        add(clean_text(meta.get('title'),150) if logo else 'See All',url(section,view='grid',**scope),False,logo or local_art('youtube_see_all.png'),True,meta=meta)
+        label='See All' if schema==3 else (clean_text(meta.get('title'),150) if logo else 'See All')
+        add(label,url(section,view='grid',**scope),False,logo or local_art('youtube_see_all.png'),True,meta=meta,featured=videos[0] if schema==3 else None)
     for v in videos[:(8 if channel else HOME_LIMIT)] if view=='home' else videos:
         if guard()!=root:return False
         plugin.addDirectoryItem(handle,url('info',channel=v['channel'],video=v['id']),video_item(gui,v,channels),isFolder=False)

@@ -18,6 +18,7 @@ class YouTubeWall(xbmcgui.WindowXMLDialog):
         try:
             self.root=ross_context();self.master=roots()[1]
             self.request=y.request_for(self.master);self.grid=self.getControl(GRID)
+            self.modern=getattr(self.request,'schema_version',2)==3;self.background_art=None
             self.pages=[];self.history=[None];self.start=0;self.busy=False
             self.last_validation=0;self.stalled=False;self.pending=None;self.validation=None;self.pool=ThreadPoolExecutor(max_workers=1);self.load_first();self.setFocusId(GRID)
             if self.channel:
@@ -86,6 +87,15 @@ class YouTubeWall(xbmcgui.WindowXMLDialog):
         self.grid.reset();self.grid.addItems([y.video_item(xbmcgui,v,self.channels) for v in items])
         if items:self.grid.selectItem(ids.index(selected) if selected in ids else 0)
         self.status()
+        self.update_background()
+
+    def update_background(self):
+        if not self.modern:return
+        v=self.selected()
+        art=y.hero_art(v or {},self.channels.get(v['channel'],{}) if v else self.channels.get(self.channel,{}),True)
+        if art!=self.background_art:
+            self.getControl(12).setImage(art,useCache=True)
+            self.background_art=art
 
     def status(self):
         count=len(self.items());msg=('%d videos in view • Scroll for more' % count) if count else 'No eligible videos'
@@ -173,6 +183,7 @@ class YouTubeWall(xbmcgui.WindowXMLDialog):
         ids=[v['id'] for v in self.items()]
         if key in ids and self.grid.getSelectedPosition()!=ids.index(key):self.grid.selectItem(ids.index(key))
         self.status()
+        self.update_background()
 
     def onAction(self,action):
         a=action.getId()
@@ -182,7 +193,7 @@ class YouTubeWall(xbmcgui.WindowXMLDialog):
         self.busy=True
         try:
             if ross_context()!=self.root:raise ValueError('Profile changed')
-            self.refresh_if_due();v=self.selected()
+            self.refresh_if_due();self.update_background();v=self.selected()
             if not v:return
             if a==117:
                 if xbmcgui.Dialog().select(y.clean_text(v.get('title'),150),['Toggle favourite','Cancel'])==0:
@@ -217,14 +228,81 @@ class YouTubeWall(xbmcgui.WindowXMLDialog):
         except Exception:self.fail()
 
 
+
+
+
+class ChannelsWall(xbmcgui.WindowXMLDialog):
+    """Native Kodi image/label composition; no new browsing or playback authority."""
+    def onInit(self):
+        try:
+            self.root=ross_context();self.master=roots()[1]
+            self.request=y.request_for(self.master)
+            if getattr(self.request,'schema_version',2)!=3:raise ValueError('V3 required')
+            self.grid=self.getControl(GRID);self.chosen=None;self.background_art=None
+            self.reload()
+            self.setFocusId(GRID)
+        except Exception:self.close()
+
+    def reload(self):
+        if ross_context()!=self.root or roots()[1]!=self.master:raise ValueError('Profile changed')
+        from youtube_order import ordered,configured_order
+        fresh=y.current_channels(self.request,self.root,ross_context)
+        previous=self.selected() if hasattr(self,'channels') else None
+        self.channels=fresh;self.keys=[key for key,_ in ordered(fresh,configured_order(self.root))]
+        self.grid.reset()
+        self.grid.addItems([y.channel_item(xbmcgui,fresh[key]) for key in self.keys])
+        if self.keys:self.grid.selectItem(self.keys.index(previous) if previous in self.keys else 0)
+        self.getControl(11).setLabel('%d subscribed channels' % len(self.keys))
+        self.checked=time.monotonic();self.update_background()
+
+    def selected(self):
+        pos=self.grid.getSelectedPosition()
+        return self.keys[pos] if 0<=pos<len(self.keys) else None
+
+    def update_background(self):
+        key=self.selected()
+        art=y.channel_banner(self.channels.get(key,{})) or y.local_art('youtube_v3_background.png')
+        if art!=self.background_art:
+            self.getControl(12).setImage(art,useCache=True);self.background_art=art
+
+    def onAction(self,action):
+        a=action.getId()
+        if a in (9,10,92,216):self.close();return
+        if a not in (1,2,3,4,5,6,104,105):return
+        try:
+            if ross_context()!=self.root or roots()[1]!=self.master:raise ValueError('Profile changed')
+            if time.monotonic()-self.checked>=20:self.reload()
+            self.update_background()
+        except Exception:self.close()
+
+    def onClick(self,control):
+        if control!=GRID:return
+        try:
+            key=self.selected()
+            if key is None:return
+            if ross_context()!=self.root or roots()[1]!=self.master:raise ValueError('Profile changed')
+            current=y.current_channels(self.request,self.root,ross_context)
+            if key not in current:self.reload();return
+            self.chosen=key;self.close()
+        except Exception:self.close()
+
+
 def main():
     args=sys.argv[1:]
-    if len(args)==1 and args[0] in ('latest','favourites','discover'):section,channel=args[0],None
+    if len(args)==1 and args[0] in ('latest','favourites','discover','channels'):section,channel=args[0],None
     elif len(args)==2 and args[0]=='wall' and y.CHANNEL_ID.fullmatch(args[1]):section,channel=args
     else:return
-    root=ross_context()
+    root=ross_context();master=roots()[1]
     if xbmc.getSkinDir()!='skin.arctic.fuse.3' or c.home_stage(root)!='personal':return
-    ui=YouTubeWall('RossYouTubeWall.xml',xbmcaddon.Addon(c.ID).getAddonInfo('path'),'default','1080i')
+    modern=getattr(y.request_for(master),'schema_version',2)==3
+    path=xbmcaddon.Addon(c.ID).getAddonInfo('path')
+    if section=='channels':
+        if not modern:return
+        chooser=ChannelsWall('RossYouTubeChannels.xml',path,'default','1080i')
+        chooser.doModal();channel=getattr(chooser,'chosen',None);del chooser
+        if not channel or ross_context()!=root or roots()[1]!=master:return
+        section='wall'
+    ui=YouTubeWall('RossYouTubeWallV3.xml' if modern else 'RossYouTubeWall.xml',path,'default','1080i')
     ui.section=section;ui.channel=channel;ui.doModal();del ui
 
 if __name__=='__main__':

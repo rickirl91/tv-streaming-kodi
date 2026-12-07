@@ -1,17 +1,19 @@
 """Build the isolated review ZIP from the exact tracked base; no deployment."""
 from pathlib import Path
+from art_assets import assets
 import hashlib, zipfile, ast, xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[2]
 HERE=Path(__file__).resolve().parent
 BASE=ROOT/'plugin.video.tvstreaming.curated-0.5.32~rc1.zip'
-OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.34~rc1.zip'
+OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.35~rc1.zip'
 PREFIX='plugin.video.tvstreaming.curated/'
 def build():
     # Match the tracked Git blob, not a similarly named replacement.
     raw=BASE.read_bytes()
     if hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()!='70312df76174a3a8409ab6dddd0b286d931e667d':
         raise ValueError('Wrong base package')
-    overlays={PREFIX+p.name:p.read_bytes() for p in (HERE/'overlay').iterdir() if p.is_file()}
+    overlays={PREFIX+p.relative_to(HERE/'overlay').as_posix():p.read_bytes() for p in (HERE/'overlay').rglob('*') if p.is_file()}
+    overlays.update({PREFIX+k:v for k,v in assets().items()})
     with zipfile.ZipFile(BASE) as old:
         assert old.testzip() is None
         entries={info.filename:old.read(info) for info in old.infolist()}

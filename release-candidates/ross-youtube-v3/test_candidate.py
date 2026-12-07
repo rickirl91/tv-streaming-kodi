@@ -152,5 +152,45 @@ class CacheTests(unittest.TestCase):
                 self.assertTrue(c.put(identity,7,args,{'videos':rows,'complete':True,'metadataExpiresAt':int((now+100000)*1000)}))
             with sqlite3.connect(path) as db:self.assertEqual(db.execute('SELECT count(*) FROM pages').fetchone()[0],1000)
             self.assertEqual(len(PageCache(path,lambda:now).get(identity,7,{'scope':'home','version':'7','channel':'UC'+str(99).zfill(22),'before':'999'})['videos']),24)
+
+class VisualTests(unittest.TestCase):
+    def setUp(self):
+        self.old=y.local_art
+        y.local_art=lambda name:'local/'+name
+    def tearDown(self):
+        y.local_art=self.old
+    def test_artwork_selection(self):
+        channel={'channelId':A,'title':'Creator','thumbnailUrl':'https://yt3.ggpht.com/logo'}
+        v={'thumb':'https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg'}
+        self.assertEqual(y.hero_art(v,channel,True),v['thumb'])
+        self.assertEqual(y.hero_art(v,channel),'local/youtube_hero_neutral.png')
+        self.assertEqual(y.hero_art({'thumb':'https://evil.invalid/image'},channel,True),'local/youtube_v3_background.png')
+        art=y.channel_tile_art(channel,v)
+        self.assertEqual(art['landscape'],v['thumb']);self.assertEqual(art['channellogo'],channel['thumbnailUrl'])
+        self.assertNotEqual(y.channel_tile_art(channel)['landscape'],channel['thumbnailUrl'])
+        self.assertEqual(y.channel_tile_art(channel)['icon'],channel['thumbnailUrl'])
+        self.assertTrue(y.channel_tile_art(channel)['channelcard'].startswith('local/youtube_v3_card_'))
+    def test_visual_helpers_and_route(self):
+        from youtube_visuals import card_asset,duration_label
+        self.assertEqual(card_asset(A),card_asset(A));self.assertEqual(card_asset('bad'),'youtube_v3_card_index.png')
+        self.assertEqual(duration_label('PT1H2M3S'),'1:02:03')
+        self.assertEqual(duration_label(75),'1:15')
+        self.assertEqual(duration_label(None),'')
+        self.assertEqual(y.grid_route('?youtube=channels&view=grid'),('channels',))
+    def test_packaged_visual_layouts(self):
+        import xml.etree.ElementTree as ET
+        import struct
+        root=Path(tmp.name)/PREFIX/'resources'
+        for name,height in [('RossYouTubeWallV3.xml',390),('RossYouTubeChannels.xml',260)]:
+            xml=ET.parse(root/'skins/default/1080i'/name)
+            panel=xml.find(".//control[@id='50']")
+            self.assertEqual(int(panel.findtext('width'))//int(panel.find('itemlayout').get('width')),3)
+            self.assertEqual(int(panel.find('focusedlayout').get('height')),height)
+            self.assertIsNotNone(xml.find(".//control[@id='12']"))
+        for name in ['youtube_v3_background.png','youtube_v3_card_index.png','youtube_v3_scrim.png']:
+            raw=(root/'skins/default/media'/name).read_bytes()
+            self.assertEqual(raw[:8],b'\x89PNG\r\n\x1a\n')
+            self.assertGreater(struct.unpack('>I',raw[16:20])[0],0)
 if __name__=='__main__':unittest.main()
+
 
