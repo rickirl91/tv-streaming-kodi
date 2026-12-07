@@ -1,0 +1,80 @@
+"""Manual Cricky-only diagnostic. No write APIs, services, switching or playback."""
+from pathlib import Path
+import json,time,xml.etree.ElementTree as ET
+import xbmc,xbmcaddon,xbmcgui,xbmcvfs
+from audit import NATIVE,ADAPTER,inventory,feed_summary
+
+def translated(uri):return Path(xbmcvfs.translatePath(uri)).resolve()
+def guard():
+    if xbmc.getInfoLabel('System.ProfileName').strip().casefold()!='cricky' or xbmc.Player().isPlaying():raise ValueError('idle Cricky required')
+    root=translated('special://profile/')
+    if root!=translated('special://masterprofile/') or xbmc.getSkinDir()!='skin.arctic.fuse.3':raise ValueError('master profile or skin mismatch')
+    return root
+def rpc(method,params=None):
+    if method not in ('Profiles.GetCurrentProfile','Profiles.GetProfiles','Files.GetDirectory'):raise ValueError('read only')
+    data=json.loads(xbmc.executeJSONRPC(json.dumps({'jsonrpc':'2.0','id':1,'method':method,'params':params or {}})))
+    if 'error' in data or 'result' not in data:raise ValueError('RPC unavailable')
+    return data['result']
+def versions():
+    ids=['plugin.video.tvstreaming.homepersonalisation','plugin.video.themoviedb.helper','script.skinvariables','skin.arctic.fuse.3','plugin.video.tvstreaming.curated','plugin.video.tvstreaming.streamrow']
+    out=[]
+    for ident in ids:
+        try:
+            a=xbmcaddon.Addon(ident);version=a.getAddonInfo('version')
+            out.append(ident+': '+version+' | '+('enabled' if xbmc.getCondVisibility('System.AddonIsEnabled('+ident+')') else 'disabled'))
+        except Exception:out.append(ident+': unavailable')
+    return out
+def local_report():
+    root=guard();out=versions()
+    nodes=root/'addon_data/script.skinvariables/nodes/skin.arctic.fuse.3'
+    try:
+        for k,v in inventory(nodes).items():out.append(k+': '+str(v))
+    except Exception:out.append('Home inventory unavailable')
+    # Do not open or report settings, tokens, profile PINs, or raw XML.
+    try:
+        current=rpc('Profiles.GetCurrentProfile')
+        out.append('RPC active profile matches: '+str(str(current.get('label','')).strip().casefold()=='cricky'))
+        profiles=rpc('Profiles.GetProfiles',{'limits':{'start':0,'end':30}})
+        out.append('Registered profiles (RPC): '+str(len(profiles.get('profiles',[]))))
+    except Exception:out.append('Profile RPC unavailable')
+    try:
+        manifest=translated('special://home/')/'addons/plugin.video.tvstreaming.homepersonalisation/addon.xml'
+        if manifest.stat().st_size>65536:raise ValueError('manifest')
+        tree=ET.parse(manifest)
+        service=any(e.get('point')=='xbmc.service' for e in tree.findall('extension'))
+        out.append('Home personalisation service declared: '+str(service))
+    except Exception:out.append('Home personalisation manifest unavailable')
+    try:
+        heartbeat=xbmcgui.Window(10000).getProperty('TVStreaming.CW.Diagnostics.heartbeat')
+        out.append('Continue Watching heartbeat active: '+str(bool(heartbeat and 0<=time.monotonic()-float(heartbeat)<5)))
+    except Exception:out.append('Continue Watching heartbeat unavailable')
+    if guard()!=root:raise ValueError('profile changed')
+    return out
+def compare():
+    root=guard();nodes=root/'addon_data/script.skinvariables/nodes/skin.arctic.fuse.3'
+    inv=inventory(nodes);lines=['Configured source: '+inv['cw_source']]
+    sources=[('Native TMDb Helper',NATIVE)]
+    # Only query adapter if it is actually configured; do not invoke arbitrary node URLs.
+    if inv['cw_source']=='adapter':sources.append(('Home Personalisation adapter',ADAPTER))
+    for title,uri in sources:
+        if guard()!=root:raise ValueError('profile changed')
+        start=time.monotonic()
+        try:
+            result=rpc('Files.GetDirectory',{'directory':uri,'media':'video','properties':['title','showtitle','season','episode','resume']})
+            summary=feed_summary(result)
+            lines.extend([title+': %.1f seconds'%(time.monotonic()-start),'Entries: '+str(summary['count']),'First 3: '+' | '.join(summary['first_titles'])])
+        except Exception:lines.append(title+': unavailable after %.1f seconds'%(time.monotonic()-start))
+    if guard()!=root:raise ValueError('profile changed')
+    return lines
+def main():
+    guard();d=xbmcgui.Dialog()
+    choice=d.select('TV Streaming - Performance Audit',['Inspect setup (local only)','Compare Continue Watching feeds (manual network read)'])
+    if choice<0:return
+    if choice==1 and not d.yesno('Continue Watching comparison','This requests the existing read-only feeds sequentially. It may take time. No playback or settings will change. Continue?'):return
+    lines=local_report() if choice==0 else compare()
+    guard();d.textviewer('Performance Audit - Cricky','\n'.join(lines))
+if __name__=='__main__':
+    try:main()
+    except Exception:
+        if xbmc.getInfoLabel('System.ProfileName').strip().casefold()=='cricky':
+            xbmcgui.Dialog().ok('Performance Audit','Unavailable. Stay in idle Cricky with Arctic Fuse 3. No changes were made.')

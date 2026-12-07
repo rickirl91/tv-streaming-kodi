@@ -1,0 +1,22 @@
+name: Verify performance audit
+on:
+  push:
+    branches: [kodi-performance-candidate]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python release-candidates/performance-audit/test_audit.py
+      - run: python release-candidates/performance-audit/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: performance-audit-0.1.0
+          path: release-candidates/performance-audit/build/script.tvstreaming.performanceaudit-0.1.0.zip
+          retention-days: 7
+          if-no-files-found: error
