@@ -225,6 +225,25 @@ def fetch_page(request,root,guard,section,channel=None,cursor=None,channels=None
     return rows,nxt,response.get('complete') is True,channels
 
 
+def refresh_visible_pages(request,root,guard,section,channel,cursors):
+    # Revalidate policy once per batch; unexpired cached pages need no wall request.
+    schema=getattr(request,'schema_version',2)
+    if schema!=3 or not cursors or len(cursors)>4:raise ValueError('Invalid refresh')
+    try:
+        channels=current_channels(request,root,guard,scope_for(section,schema))
+        pages=[]
+        for cursor in cursors:
+            rows,nxt,complete,_=fetch_page(request,root,guard,section,channel,cursor,channels)
+            pages.append((rows,nxt,complete))
+        if guard()!=root:raise ValueError('Profile changed')
+        return pages,channels
+    except Exception:
+        if guard()==root:
+            import youtube_page_cache as pc
+            pc.purge(root)
+        raise
+
+
 def channel_art(channel):
     # Accept only validated official URLs, including nested Data API thumbnail shapes.
     if not isinstance(channel,dict):return None

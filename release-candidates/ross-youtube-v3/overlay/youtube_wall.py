@@ -98,6 +98,8 @@ class YouTubeWall(xbmcgui.WindowXMLDialog):
 
     def refresh_pages(self,cursors):
         # Worker never touches controls or mutable view state.
+        if getattr(self.request,'schema_version',2)==3:
+            return y.refresh_visible_pages(self.request,self.root,ross_context,self.section,self.channel,cursors)
         results=[self.retrieve(cursor,force_refresh=True) for cursor in cursors]
         return [page for page,_ in results],results[-1][1]
 

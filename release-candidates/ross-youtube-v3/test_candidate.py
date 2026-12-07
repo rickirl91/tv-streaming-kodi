@@ -114,6 +114,30 @@ class CacheTests(unittest.TestCase):
             self.assertEqual([x[0] for x in r.calls].count('wall'),3)
             r.paused=True
             with self.assertRaises(ValueError):y.fetch_page(r,'ross',lambda:'ross','latest')
+    def test_visible_refresh_revalidates_once_without_redownloading_pages(self):
+        import time
+        with tempfile.TemporaryDirectory() as d:
+            core.path=lambda root,rel:Path(d)/rel
+            class Reader(Fake):
+                cache_identity='d'*64
+                def __call__(self,action,params=None):
+                    result=super().__call__(action,params)
+                    if action=='wall':
+                        result['complete']=True
+                        result['metadataExpiresAt']=int((time.time()+900)*1000)
+                        if (params or {}).get('before'):
+                            result['videos']=[{'id':'w'*11,'channel':A}]
+                            result['next']=None
+                    return result
+            r=Reader()
+            first,cursor,_,_=y.fetch_page(r,'ross',lambda:'ross','latest')
+            second,_,_,_=y.fetch_page(r,'ross',lambda:'ross','latest',cursor=cursor)
+            r.calls.clear()
+            pages,_=y.refresh_visible_pages(r,'ross',lambda:'ross','latest',None,[None,cursor])
+            self.assertEqual([x[0] for x in r.calls],['channels'])
+            self.assertEqual(pages[0][0],first);self.assertEqual(pages[1][0],second)
+            r.version=8
+            with self.assertRaises(ValueError):y.refresh_visible_pages(r,'ross',lambda:'ross','latest',None,[None,cursor])
     def test_large_persistent_cache(self):
         from youtube_page_cache import PageCache
         import sqlite3
