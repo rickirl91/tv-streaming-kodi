@@ -1,6 +1,8 @@
 """Parent-only Uploads catalogue and policy check. No playback dispatch."""
 import json
 import hashlib
+import secrets
+import time
 import re
 import socket
 import ssl
@@ -52,12 +54,16 @@ def client(origin, credential, opener=None, *, schema_version=2):
 
     def request(action, params=None, nonce=None):
         if schema_version==3:
-            if action not in ('channels','wall') or nonce is not None:
-                raise ReaderDiagnostic('V3 catalogue preview has no playback authorization.')
             params=dict(params or {})
-            params.setdefault('scope','home')
-            if params['scope'] not in ('home','discover'):
-                raise ReaderDiagnostic('Invalid catalogue scope.')
+            if action=='playback-probe':
+                if set(params)!={'channel','video'} or not CHANNEL_ID.fullmatch(params['channel']) or not VIDEO_ID.fullmatch(params['video']) or not isinstance(nonce,str) or not BEARER.fullmatch(nonce):
+                    raise ReaderDiagnostic('Invalid diagnostic selection.')
+            else:
+                if action not in ('channels','wall') or nonce is not None:
+                    raise ReaderDiagnostic('V3 catalogue preview has no playback authorization.')
+                params.setdefault('scope','home')
+                if params['scope'] not in ('home','discover'):
+                    raise ReaderDiagnostic('Invalid catalogue scope.')
         headers = {'Authorization': 'Bearer ' + credential,
                    'User-Agent': 'TVStreaming-Ross-Catalogue/0.5.28'}
         if nonce:
@@ -161,3 +167,17 @@ def show(dialog, gui, guard):
                 dialog.ok('Video policy check', 'Approved by the test policy.' if result else 'Video unavailable.')
     except Exception:
         dialog.ok('YouTube pilot', 'Catalogue or policy unavailable. Check the test service from the parent profile.')
+
+
+def probe_selection(request,channel,video,clock=time.monotonic):
+    """Diagnostic only: never return a playable URL or call the player."""
+    if getattr(request,'schema_version',2)!=3 or not isinstance(channel,str) or not CHANNEL_ID.fullmatch(channel) or not isinstance(video,str) or not VIDEO_ID.fullmatch(video):return False
+    nonce=secrets.token_urlsafe(32);start=clock()
+    try:
+        response=request('playback-probe',{'channel':channel,'video':video},nonce=nonce)
+        issued=response.get('issuedAt');expires=response.get('expiresAt');version=response.get('policyVersion')
+        return (response.get('probeOnly') is True and response.get('authorized') is True
+                and response.get('channelId')==channel and response.get('videoId')==video and response.get('nonce')==nonce
+                and type(version) is int and 1<=version<2**53 and type(issued) is int and type(expires) is int
+                and 0<expires-issued<=15000 and 0<=clock()-start<(expires-issued)/1000)
+    except Exception:return False

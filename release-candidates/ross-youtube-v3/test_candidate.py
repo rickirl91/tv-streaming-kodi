@@ -221,6 +221,39 @@ class FormatTests(unittest.TestCase):
         panel=xml.find(".//control[@id='50']")
         self.assertEqual(int(panel.findtext('width'))//int(panel.find('itemlayout').get('width')),4)
         self.assertIn('keep',[x.text for x in panel.findall('.//aspectratio')])
+
+class PlaybackProbeTests(unittest.TestCase):
+    def test_probe_matches_identity_nonce_and_expiry(self):
+        from youtube_channel_pilot import probe_selection
+        class Reader:
+            schema_version=3
+            patch={}
+            def __call__(self,action,params,nonce=None):
+                return {'probeOnly':True,'authorized':True,'channelId':params['channel'],'videoId':params['video'],'nonce':nonce,'policyVersion':7,'issuedAt':1000,'expiresAt':16000,**self.patch}
+        reader=Reader()
+        self.assertTrue(probe_selection(reader,A,V,lambda:0))
+        for patch in [{'probeOnly':False},{'authorized':False},{'channelId':B},{'nonce':'wrong'},{'expiresAt':16001},{'policyVersion':0}]:
+            reader.patch=patch
+            self.assertFalse(probe_selection(reader,A,V,lambda:0))
+        reader.patch={}
+        ticks=iter([0,15])
+        self.assertFalse(probe_selection(reader,A,V,lambda:next(ticks)))
+        self.assertFalse(transport.verify_selection(reader,A,V))
+    def test_next_prompt_natural_end_only_and_fresh_authorization(self):
+        from youtube_next import NextPrompt
+        cur={'channel':A,'id':V,'format':'long'}
+        items=[{'channel':B,'id':'w'*11,'format':'long'},{'channel':A,'id':'x'*11,'format':'short_candidate'},{'channel':A,'id':'y'*11,'format':'long'}]
+        p=NextPrompt()
+        for event in ('stop','error','profile_change'):
+            p.begin('s',cur)
+            self.assertIsNone(p.end('s',event,'ross',items,{A,B}))
+        p.begin('s',cur);self.assertIsNone(p.end('old','natural_end','ross',items,{A,B}))
+        self.assertEqual(p.end('s','natural_end','ross',items,{A,B})['id'],'y'*11)
+        self.assertEqual(p.choose('play_next','ross'),{'channel':A,'video':'y'*11,'requires_fresh_authorization':True})
+        self.assertIsNone(p.choose('play_next','ross'))
+        p.begin('s',cur);self.assertIsNone(p.end('s','natural_end','ross',items,{A},seen=['y'*11]))
+        p.begin('s',cur);self.assertIsNotNone(p.end('s','natural_end','ross',items,{A,B}));p.cancel()
+        self.assertIsNone(p.choose('play_next','ross'))
 if __name__=='__main__':unittest.main()
 
 
