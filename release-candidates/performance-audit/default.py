@@ -117,12 +117,38 @@ def repair_menu(dialog,action):
         except Exception:current='unconfirmed'
         return ['Repair operation did not complete normally: '+type(exc).__name__,'Current source: '+current,'Do not repeat blindly. Send this report.']
 
+def profile_report(dialog):
+    from profile_audit import skin_report,read_log
+    root=guard()
+    addon=xbmcaddon.Addon('skin.arctic.fuse.3')
+    skin=Path(xbmcvfs.translatePath(addon.getAddonInfo('path'))).resolve()
+    expected=translated('special://home/')/'addons/skin.arctic.fuse.3'
+    if skin!=expected.resolve():return ['Unexpected skin location. No changes made.']
+    lines=['Skin version: '+addon.getAddonInfo('version')]
+    disabled=xbmc.getCondVisibility('Skin.HasSetting(SkinUserLogin.Disabled)')
+    try:lines.extend(skin_report(skin/'1080i',disabled))
+    except (OSError,ValueError,ET.ParseError):lines.append('Skin route inspection unavailable')
+    if guard()!=root:raise ValueError('profile changed')
+    try:
+        current=rpc('Profiles.GetCurrentProfile')
+        profiles=rpc('Profiles.GetProfiles',{'limits':{'start':0,'end':30}})
+        lines.extend(['Native current profile matches: '+str(str(current.get('label','')).casefold()=='cricky'),'Registered native profiles: '+str(len(profiles.get('profiles',[])))])
+    except Exception:lines.append('Native profile RPC unavailable')
+    if dialog.yesno('Profile switching diagnostic','Include bounded counts from current and previous Kodi logs? No log lines, URLs, credentials or profile names will be displayed.'):
+        for name in ('kodi.log','kodi.old.log'):
+            if guard()!=root:raise ValueError('profile changed')
+            lines.append('--- '+name+' ---')
+            try:lines.extend(read_log(translated('special://logpath/')/name))
+            except (OSError,ValueError):lines.append('Log unavailable')
+    if guard()!=root:raise ValueError('profile changed')
+    return lines
+
 def main():
     guard();d=xbmcgui.Dialog()
-    choice=d.select('TV Streaming - Performance Audit',['Inspect setup (local only)','Compare Continue Watching feeds (manual network read)','Preview Continue Watching recency (local cache)','Apply Continue Watching ordering repair','Restore original Continue Watching code'])
+    choice=d.select('TV Streaming - Performance Audit',['Inspect setup (local only)','Compare Continue Watching feeds (manual network read)','Preview Continue Watching recency (local cache)','Apply Continue Watching ordering repair','Restore original Continue Watching code','Inspect profile switching and login screen'])
     if choice<0:return
     if choice==1 and not d.yesno('Continue Watching comparison','This requests the existing read-only feeds sequentially. It may take time. No playback or settings will change. Continue?'):return
-    lines=local_report() if choice==0 else compare() if choice==1 else recency_preview(d) if choice==2 else repair_menu(d,'apply' if choice==3 else 'restore')
+    lines=local_report() if choice==0 else compare() if choice==1 else recency_preview(d) if choice==2 else repair_menu(d,'apply' if choice==3 else 'restore') if choice in (3,4) else profile_report(d)
     guard();d.textviewer('Performance Audit - Cricky','\n'.join(lines))
 if __name__=='__main__':
     try:main()
