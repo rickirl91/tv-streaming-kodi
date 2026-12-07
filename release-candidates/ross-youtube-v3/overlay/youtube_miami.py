@@ -4,7 +4,7 @@ from urllib.parse import parse_qs, urlencode
 
 import core
 from youtube_channel_pilot import CHANNEL_ID, VIDEO_ID, ReaderDiagnostic, client, verify_selection
-from youtube_scope import ChannelSnapshot, scope_for, check_scope, next_cursor
+from youtube_scope import ChannelSnapshot, scope_for, check_scope, next_cursor, format_for, validate_format, CHANNEL_SECTIONS, NEW_SECTIONS
 import youtube_visuals as visual
 
 CONFIG = 'addon_data/' + core.ID + '/youtube-catalogue-reader.json'
@@ -102,7 +102,7 @@ from pathlib import Path
 
 HOME_LIMIT = 12
 SECTIONS_MAP = dict((key,label) for label,key in SECTIONS)
-SECTIONS_MAP['discover']='Discover'
+SECTIONS_MAP.update({'discover':'Discover','shorts':'Shorts & short videos','unknown':'Other uploads','all':'All uploads','wall':'Videos','wallshorts':'Shorts & short videos','wallunknown':'Other uploads','wallall':'All uploads'})
 
 
 def clean_text(value, limit=500):
@@ -144,8 +144,8 @@ def grid_route(query):
     q=parse_route(query)
     if q.get('view')!='grid':return None
     section=q.get('youtube')
-    if section in ('latest','favourites','discover','channels') and set(q)=={'youtube','view'}:return (section,)
-    if section=='wall' and set(q)=={'youtube','view','channel'} and CHANNEL_ID.fullmatch(q['channel']):return (section,q['channel'])
+    if section in ('latest','favourites','discover','channels','shorts','unknown','all') and set(q)=={'youtube','view'}:return (section,)
+    if section in CHANNEL_SECTIONS and set(q)=={'youtube','view','channel'} and CHANNEL_ID.fullmatch(q['channel']):return (section,q['channel'])
     raise ValueError('Invalid grid route')
 
 
@@ -170,7 +170,7 @@ def validate_channels(response,root,guard,schema=2,scope='home'):
 
 def cursor_value(cursor):
     if cursor is None or cursor is False or cursor=={}:return None
-    if not isinstance(cursor,dict) or set(cursor) not in ({'before','after'},{'before','after','version'}):raise ValueError('Invalid cursor')
+    if not isinstance(cursor,dict) or set(cursor) not in ({'before','after'},{'before','after','version'},{'before','after','version','format'}):raise ValueError('Invalid cursor')
     # The prior client URL-encoded integer cursors too; normalize without inventing a cursor.
     normalized={k:str(v) if type(v) is int else v for k,v in cursor.items()}
     if any(not isinstance(v,str) or not v or len(v)>256 or any(ord(c)<32 for c in v) for v in normalized.values()):raise ValueError('Invalid cursor')
@@ -178,7 +178,7 @@ def cursor_value(cursor):
 
 
 def fetch_page(request,root,guard,section,channel=None,cursor=None,channels=None,force_refresh=False):
-    schema=getattr(request,'schema_version',2);scope=scope_for(section,schema)
+    schema=getattr(request,'schema_version',2);scope=scope_for(section,schema);fmt=format_for(section,schema)
     if channels is None or (schema==3 and (force_refresh or not isinstance(channels,ChannelSnapshot) or channels.scope!=scope or channels.schema!=3)):
         try:channels=current_channels(request,root,guard,scope)
         except Exception:
@@ -186,13 +186,13 @@ def fetch_page(request,root,guard,section,channel=None,cursor=None,channels=None
                 import youtube_page_cache as pc
                 pc.purge(root)
             raise
-    if section=='wall' and channel not in channels:raise ValueError('Channel unavailable')
-    if section not in ('wall','latest','favourites','discover'):raise ValueError('Invalid section')
+    if section in CHANNEL_SECTIONS and channel not in channels:raise ValueError('Channel unavailable')
+    if section not in {'wall','latest','favourites','discover'}|NEW_SECTIONS:raise ValueError('Invalid section')
     args={'channel':channel} if channel else {}
     if cursor:args.update(cursor_value(cursor))
     if schema==3:
-        if cursor and args.get('version')!=str(channels.version):raise ValueError('Policy changed')
-        args.update(scope=scope,version=str(channels.version))
+        if cursor and (args.get('version')!=str(channels.version) or args.get('format')!=fmt):raise ValueError('Policy or format changed')
+        args.update(scope=scope,version=str(channels.version),format=fmt)
     elif 'version' in args:raise ValueError('Invalid legacy cursor')
     selected=None
     if section=='favourites':
@@ -215,11 +215,12 @@ def fetch_page(request,root,guard,section,channel=None,cursor=None,channels=None
     if schema==3 and check_scope(response,schema,scope)!=channels.version:raise ValueError('Policy changed')
     values=response.get('videos')
     if not isinstance(values,list) or len(values)>24 or guard()!=root:raise ValueError('Invalid wall')
+    if schema==3:validate_format(response,fmt)
     rows=[];seen=set()
     for v in values:
         if not isinstance(v,dict) or not isinstance(v.get('id'),str) or not VIDEO_ID.fullmatch(v['id']) or v.get('channel') not in channels or (channel and v['channel']!=channel) or (selected is not None and v['id'] not in selected) or v['id'] in seen:raise ValueError('Unexpected video identity')
         seen.add(v['id']);rows.append(v)
-    nxt=next_cursor(response.get('next'),schema,channels.version if schema==3 else None,cursor_value)
+    nxt=next_cursor(response.get('next'),schema,channels.version if schema==3 else None,cursor_value,fmt)
     if nxt and nxt==cursor:raise ValueError('Repeated cursor')
     if guard()!=root:raise ValueError('Profile changed')
     if schema==3 and hit is None:pc.save(cache,identity,channels.version,args,response)
@@ -340,7 +341,7 @@ def list_view(handle,query,root,master,guard,gui,plugin):
     if 'rev' in args:
         revision=args.pop('rev')
         if view!='home' or not re.fullmatch(r'(?:[0-9]{1,16}-[0-9]{1,9})?',revision):return False
-    if view not in ('browse','home') or section not in {'home','continue','channels','latest','favourites','wall','info','discover'}:return False
+    if view not in ('browse','home') or section not in ({'home','continue','channels','latest','favourites','wall','info','discover'}|NEW_SECTIONS):return False
     request=request_for(master)
     schema=getattr(request,'schema_version',2);scope=scope_for(section,schema)
     if view=='home' and scope=='home':
@@ -367,7 +368,8 @@ def list_view(handle,query,root,master,guard,gui,plugin):
         plugin.addDirectoryItem(handle,target,li,isFolder=folder)
     if section=='home' and not args and view=='browse':
         for label,target in SECTIONS:add(label,url(target))
-        if schema==3:add('Discover',url('discover'))
+        if schema==3:
+            for key in ('discover','shorts','unknown','all'):add(SECTIONS_MAP[key],url(key,view='grid'),False,local_art('youtube_v3_card_index.png'))
         return True
     if section=='continue' and not args:return True
     if section=='info' and view=='browse' and set(args)=={'channel','video'}:
@@ -383,12 +385,12 @@ def list_view(handle,query,root,master,guard,gui,plugin):
             art=channel_art(x)
             add(clean_text(x.get('title'),150) or 'Approved channel',url('wall',channel=key,view='grid'),False,art or local_art('youtube_channel.png'),meta=x)
         return True
-    if section not in {'wall','latest','favourites','discover'} or set(args)-{'channel','before','after','version'}:return False
+    if section not in ({'wall','latest','favourites','discover'}|NEW_SECTIONS) or set(args)-{'channel','before','after','version','format'}:return False
     channel=args.get('channel')
-    if (section=='wall') != bool(channel) or bool(args.get('before'))!=bool(args.get('after')):return False
+    if (section in CHANNEL_SECTIONS) != bool(channel) or bool(args.get('before'))!=bool(args.get('after')):return False
     if view=='home' and 'before' in args:return False
-    if 'version' in args and (schema!=3 or 'before' not in args):return False
-    cursor={k:args[k] for k in ('before','after','version') if k in args} if 'before' in args else None
+    if ('version' in args or 'format' in args) and (schema!=3 or 'before' not in args):return False
+    cursor={k:args[k] for k in ('before','after','version','format') if k in args} if 'before' in args else None
     videos,nxt,complete,channels=fetch_page(request,root,guard,section,channel,cursor,channels)
     if channel:plugin.setPluginCategory(handle,clean_text(channels[channel].get('title'),150) or 'YouTube')
     scope={'channel':channel} if channel else {}

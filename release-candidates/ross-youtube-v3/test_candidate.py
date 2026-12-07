@@ -27,12 +27,13 @@ class Fake:
             rows=[channel(A,'subscribed')]
             if scope=='discover' or self.inject:rows.append(channel(B,'discover'))
             return {'policyVersion':self.version,'scope':scope,'paused':False,'channels':rows}
-        return {'policyVersion':self.version,'scope':scope,'videos':[{'id':V,'channel':B if scope=='discover' else A}],'next':{'before':'2026-12-07T10:00:00.000Z','after':V},'complete':False}
+        fmt=params.get('format','all');kind=fmt if fmt!='all' else 'long';duration={'long':600,'short_candidate':60,'unknown':None}[kind]
+        return {'policyVersion':self.version,'scope':scope,'format':fmt,'videos':[{'id':V,'channel':B if scope=='discover' else A,'format':kind,'durationSeconds':duration}],'next':{'before':'2026-12-07T10:00:00.000Z','after':V},'complete':False}
 class Test(unittest.TestCase):
     def test_scopes_and_rows(self):
         r=Fake();h=y.current_channels(r,'ross',lambda:'ross')
         self.assertEqual(list(h),[A]);self.assertEqual(list(y.current_channels(r,'ross',lambda:'ross','discover')),[A,B])
-        rows=d.rows(h,schema=3);self.assertEqual([x['label'] for x in rows],['Your Channels','Latest Videos','Discover',A])
+        rows=d.rows(h,schema=3);self.assertEqual([x['label'] for x in rows],['Your Channels','Latest Videos','Discover','Shorts & short videos','Other uploads',A])
         self.assertTrue(d.valid_rows(rows))
         self.assertTrue(all(x['widget_style']=='Board' for x in rows))
         self.assertTrue(d.valid_rows([{**x,'widget_style':'Landscape'} for x in rows]))
@@ -130,7 +131,7 @@ class CacheTests(unittest.TestCase):
                         result['complete']=True
                         result['metadataExpiresAt']=int((time.time()+900)*1000)
                         if (params or {}).get('before'):
-                            result['videos']=[{'id':'w'*11,'channel':A}]
+                            result['videos']=[{'id':'w'*11,'channel':A,'format':'long','durationSeconds':600}]
                             result['next']=None
                     return result
             r=Reader()
@@ -195,6 +196,31 @@ class VisualTests(unittest.TestCase):
             raw=(root/'skins/default/media'/name).read_bytes()
             self.assertEqual(raw[:8],b'\x89PNG\r\n\x1a\n')
             self.assertGreater(struct.unpack('>I',raw[16:20])[0],0)
+
+class FormatTests(unittest.TestCase):
+    def test_scoped_formats_and_cursor(self):
+        r=Fake()
+        rows,cursor,_,_=y.fetch_page(r,'ross',lambda:'ross','shorts')
+        self.assertEqual(rows[0]['format'],'short_candidate')
+        self.assertEqual(cursor['format'],'short_candidate')
+        self.assertEqual(r.calls[-1][1]['scope'],'discover')
+        with self.assertRaises(ValueError):y.fetch_page(r,'ross',lambda:'ross','latest',cursor=cursor)
+        rows,_,_,_=y.fetch_page(r,'ross',lambda:'ross','wallshorts',A)
+        self.assertEqual(rows[0]['channel'],A)
+        self.assertEqual(r.calls[-1][1]['format'],'short_candidate')
+        rows,_,_,_=y.fetch_page(r,'ross',lambda:'ross','unknown')
+        self.assertIsNone(rows[0]['durationSeconds'])
+        from youtube_scope import validate_format
+        with self.assertRaises(ValueError):validate_format({'format':'long','videos':[{'format':'long','durationSeconds':60}]},'long')
+        with self.assertRaises(ValueError):validate_format({'format':'all','videos':[]},'long')
+        self.assertEqual(y.grid_route('?youtube=wallshorts&view=grid&channel='+A),('wallshorts',A))
+    def test_short_layout(self):
+        import xml.etree.ElementTree as ET
+        root=Path(tmp.name)/PREFIX/'resources/skins/default/1080i'
+        xml=ET.parse(root/'RossYouTubeShortsV3.xml')
+        panel=xml.find(".//control[@id='50']")
+        self.assertEqual(int(panel.findtext('width'))//int(panel.find('itemlayout').get('width')),4)
+        self.assertIn('keep',[x.text for x in panel.findall('.//aspectratio')])
 if __name__=='__main__':unittest.main()
 
 

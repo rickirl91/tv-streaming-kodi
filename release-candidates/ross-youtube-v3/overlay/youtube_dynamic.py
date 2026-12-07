@@ -34,7 +34,7 @@ def rows(channels, has_favourites=False, recent=(), schema=2):
     if not isinstance(channels,dict) or len(channels)>(MAX_CHANNELS if schema==3 else 32):raise ValueError('Invalid channel count')
     style='Board' if schema==3 else 'Landscape'
     result=[home_row('Your Channels','channels',style=style),home_row('Latest Videos','latest',style=style)]
-    if schema==3:result.append(home_row('Discover','discover',style=style))
+    if schema==3:result.extend([home_row('Discover','discover',style=style),home_row('Shorts & short videos','shorts',style=style),home_row('Other uploads','unknown',style=style)])
     if has_favourites:result.append(home_row('Favourites','favourites',style=style))
     from youtube_order import ordered as order_channels
     ordered=order_channels(channels,recent)
@@ -47,15 +47,18 @@ def rows(channels, has_favourites=False, recent=(), schema=2):
 
 def valid_rows(value):
     """Only exact generated paths, fixed revision expression, and safe labels."""
-    if not isinstance(value,list) or not 2<=len(value)<=MAX_CHANNELS+4:return False
+    if not isinstance(value,list) or not 2<=len(value)<=MAX_CHANNELS+6:return False
     style=value[0].get('widget_style') if isinstance(value[0],dict) else None
     if style not in ('Landscape','Board'):return False
     if value[:2]!=[home_row('Your Channels','channels',style=style),home_row('Latest Videos','latest',style=style)]:return False
     tail=value[2:];seen=set()
     next_mode=bool(tail and tail[0]==home_row('Discover','discover',style=style))
-    if next_mode:tail=tail[1:]
+    if next_mode:
+        tail=tail[1:]
+        formats=[home_row('Shorts & short videos','shorts',style=style),home_row('Other uploads','unknown',style=style)]
+        if tail[:2]==formats:tail=tail[2:]
     if style=='Board' and not next_mode:return False
-    if len(value)>(MAX_CHANNELS+4 if next_mode else 35):return False
+    if len(value)>(MAX_CHANNELS+6 if next_mode else 35):return False
     if tail and tail[0]==home_row('Favourites','favourites',style=style):tail=tail[1:]
     for item in tail:
         if not isinstance(item,dict) or not isinstance(item.get('label'),str) or not isinstance(item.get('path'),str):return False

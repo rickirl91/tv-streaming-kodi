@@ -76,7 +76,7 @@ class YouTubeWall(xbmcgui.WindowXMLDialog):
         if self.validation:self.validation[1].cancel();self.validation=None
         self.history=[None];self.start=0;self.stalled=False
         self.pages=[self.fetch(None)];self.last_validation=time.monotonic()
-        self.getControl(10).setLabel(y.clean_text(self.channels[self.channel].get('title'),150) if self.channel else y.SECTIONS_MAP[self.section])
+        self.getControl(10).setLabel((y.clean_text(self.channels[self.channel].get('title'),100)+' · '+y.SECTIONS_MAP[self.section]) if self.channel and self.modern else y.clean_text(self.channels[self.channel].get('title'),150) if self.channel else y.SECTIONS_MAP[self.section])
         self.render();self.schedule()
 
     def items(self):return [v for page in self.pages for v in page[0]]
@@ -289,8 +289,8 @@ class ChannelsWall(xbmcgui.WindowXMLDialog):
 
 def main():
     args=sys.argv[1:]
-    if len(args)==1 and args[0] in ('latest','favourites','discover','channels'):section,channel=args[0],None
-    elif len(args)==2 and args[0]=='wall' and y.CHANNEL_ID.fullmatch(args[1]):section,channel=args
+    if len(args)==1 and args[0] in ('latest','favourites','discover','channels','shorts','unknown','all'):section,channel=args[0],None
+    elif len(args)==2 and args[0] in y.CHANNEL_SECTIONS and y.CHANNEL_ID.fullmatch(args[1]):section,channel=args
     else:return
     root=ross_context();master=roots()[1]
     if xbmc.getSkinDir()!='skin.arctic.fuse.3' or c.home_stage(root)!='personal':return
@@ -302,7 +302,14 @@ def main():
         chooser.doModal();channel=getattr(chooser,'chosen',None);del chooser
         if not channel or ross_context()!=root or roots()[1]!=master:return
         section='wall'
-    ui=YouTubeWall('RossYouTubeWallV3.xml' if modern else 'RossYouTubeWall.xml',path,'default','1080i')
+    if modern and section=='wall':
+        options=['wall','wallshorts','wallunknown','wallall']
+        choice=xbmcgui.Dialog().select('Browse channel',[y.SECTIONS_MAP[x] for x in options])
+        if choice<0 or ross_context()!=root or roots()[1]!=master:return
+        section=options[choice]
+    if not modern and section in y.NEW_SECTIONS:return
+    short=modern and section in ('shorts','wallshorts')
+    ui=YouTubeWall('RossYouTubeShortsV3.xml' if short else 'RossYouTubeWallV3.xml' if modern else 'RossYouTubeWall.xml',path,'default','1080i')
     ui.section=section;ui.channel=channel;ui.doModal();del ui
 
 if __name__=='__main__':
