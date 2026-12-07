@@ -38,13 +38,13 @@ class YouTubeWall(xbmcgui.WindowXMLDialog):
         except Exception:pass
         self.close()
 
-    def retrieve(self,cursor):
+    def retrieve(self,cursor,force_refresh=False):
         if roots()[1]!=self.master or ross_context()!=self.root:raise ValueError('Profile changed')
-        rows,nxt,complete,channels=y.fetch_page(self.request,self.root,ross_context,self.section,self.channel,cursor)
+        rows,nxt,complete,channels=y.fetch_page(self.request,self.root,ross_context,self.section,self.channel,cursor,force_refresh=force_refresh)
         return (rows,nxt,complete),channels
 
-    def fetch(self,cursor):
-        page,self.channels=self.retrieve(cursor);return page
+    def fetch(self,cursor,force_refresh=False):
+        page,self.channels=self.retrieve(cursor,force_refresh=force_refresh);return page
 
     def schedule(self):
         if self.pending or self.stalled or not self.pages:return
@@ -98,7 +98,7 @@ class YouTubeWall(xbmcgui.WindowXMLDialog):
 
     def refresh_pages(self,cursors):
         # Worker never touches controls or mutable view state.
-        results=[self.retrieve(cursor) for cursor in cursors]
+        results=[self.retrieve(cursor,force_refresh=True) for cursor in cursors]
         return [page for page,_ in results],results[-1][1]
 
     def refresh_if_due(self):
@@ -131,7 +131,7 @@ class YouTubeWall(xbmcgui.WindowXMLDialog):
             # One attempt per visit; never loop or manufacture a cursor.
             tail_cursor=self.history[self.start+len(self.pages)-1]
             if tail_cursor is not None:self.fetch(None)  # existing refresh path
-            fresh=self.fetch(tail_cursor)
+            fresh=self.fetch(tail_cursor,force_refresh=True)
             if [v['id'] for v in fresh[0]]!=[v['id'] for v in last[0]]:
                 self.load_first();return
             self.pages[-1]=fresh;cursor=fresh[1]

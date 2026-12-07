@@ -1,5 +1,6 @@
 """Parent-only Uploads catalogue and policy check. No playback dispatch."""
 import json
+import hashlib
 import re
 import socket
 import ssl
@@ -93,6 +94,7 @@ def client(origin, credential, opener=None, *, schema_version=2):
             raise ReaderDiagnostic('Worker returned an unexpected response shape.')
         return value
     request.schema_version=schema_version
+    request.cache_identity=hashlib.sha256((origin.rstrip('/')+'\0'+credential+'\0'+str(schema_version)).encode('utf-8')).hexdigest()
     return request
 
 

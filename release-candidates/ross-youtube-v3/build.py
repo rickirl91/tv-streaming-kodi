@@ -4,7 +4,7 @@ import hashlib, zipfile, ast, xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[2]
 HERE=Path(__file__).resolve().parent
 BASE=ROOT/'plugin.video.tvstreaming.curated-0.5.32~rc1.zip'
-OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.33~rc1.zip'
+OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.34~rc1.zip'
 PREFIX='plugin.video.tvstreaming.curated/'
 def build():
     # Match the tracked Git blob, not a similarly named replacement.

@@ -65,4 +65,68 @@ class Test(unittest.TestCase):
         self.assertRaises(transport.ReaderDiagnostic,c,'check',{'channel':A,'video':V})
         self.assertRaises(transport.ReaderDiagnostic,c,'uploads',{'channel':A})
         self.assertEqual(y.grid_route('?youtube=discover&view=grid'),('discover',))
+
+class CacheTests(unittest.TestCase):
+    def test_persistent_hit_expiry_policy_and_budget(self):
+        from youtube_page_cache import PageCache
+        now=[1800000000.0];clock=lambda:now[0]
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'pages.db';identity='a'*64
+            args={'scope':'home','version':'7','channel':A}
+            response={'policyVersion':7,'scope':'home','videos':[{'id':V,'channel':A}],'complete':True,'metadataExpiresAt':int((now[0]+200)*1000)}
+            c=PageCache(path,clock,max_pages=2,max_bytes=100000)
+            self.assertTrue(c.put(identity,7,args,response))
+            self.assertEqual(PageCache(path,clock).get(identity,7,args),response)
+            self.assertIsNone(c.get(identity,8,{**args,'version':'8'}))
+            self.assertIsNone(c.get(identity,7,args))
+            self.assertTrue(c.put(identity,7,args,response))
+            now[0]+=201
+            self.assertIsNone(c.get(identity,7,args))
+            self.assertFalse(c.put(identity,7,args,response))
+            self.assertFalse(c.put(identity,7,args,{'complete':True}))
+            response['metadataExpiresAt']=int((now[0]+900)*1000)
+            for i in range(3):
+                now[0]+=1;c.put(identity,7,{**args,'channel':str(i)},response)
+            self.assertIsNone(c.get(identity,7,{**args,'channel':'0'}))
+            self.assertEqual(c.get(identity,7,{**args,'channel':'2'}),response)
+    def test_real_fetch_reuses_page_but_rechecks_policy_and_never_uses_cache_on_error(self):
+        from youtube_page_cache import PageCache
+        import time
+        with tempfile.TemporaryDirectory() as d:
+            core.path=lambda root,rel:Path(d)/rel
+            class Reader(Fake):
+                cache_identity='b'*64
+                paused=False
+                def __call__(self,action,params=None):
+                    if self.paused:raise ValueError('Paused')
+                    data=super().__call__(action,params)
+                    if action=='wall':
+                        data['complete']=True;data['metadataExpiresAt']=int((time.time()+900)*1000)
+                    return data
+            r=Reader()
+            first=y.fetch_page(r,'ross',lambda:'ross','latest')
+            second=y.fetch_page(r,'ross',lambda:'ross','latest')
+            self.assertEqual(first[0],second[0])
+            self.assertEqual([x[0] for x in r.calls],['channels','wall','channels'])
+            y.fetch_page(r,'ross',lambda:'ross','latest',force_refresh=True)
+            self.assertEqual([x[0] for x in r.calls].count('wall'),2)
+            r.version=8;y.fetch_page(r,'ross',lambda:'ross','latest')
+            self.assertEqual([x[0] for x in r.calls].count('wall'),3)
+            r.paused=True
+            with self.assertRaises(ValueError):y.fetch_page(r,'ross',lambda:'ross','latest')
+    def test_large_persistent_cache(self):
+        from youtube_page_cache import PageCache
+        import sqlite3
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'pages.db';now=1800000000.0
+            c=PageCache(path,lambda:now);identity='c'*64
+            # 1000 pages / 24000 synthetic metadata entries across 100 channels.
+            for page in range(1000):
+                channel='UC'+str(page%100).zfill(22)
+                args={'scope':'home','version':'7','channel':channel,'before':str(page)}
+                rows=[{'channel':channel,'id':str(page*24+i).zfill(11),'title':'Video '+str(i)} for i in range(24)]
+                self.assertTrue(c.put(identity,7,args,{'videos':rows,'complete':True,'metadataExpiresAt':int((now+100000)*1000)}))
+            with sqlite3.connect(path) as db:self.assertEqual(db.execute('SELECT count(*) FROM pages').fetchone()[0],1000)
+            self.assertEqual(len(PageCache(path,lambda:now).get(identity,7,{'scope':'home','version':'7','channel':'UC'+str(99).zfill(22),'before':'999'})['videos']),24)
 if __name__=='__main__':unittest.main()
+

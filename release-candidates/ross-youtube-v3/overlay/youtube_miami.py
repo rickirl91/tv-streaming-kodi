@@ -176,10 +176,15 @@ def cursor_value(cursor):
     return normalized
 
 
-def fetch_page(request,root,guard,section,channel=None,cursor=None,channels=None):
+def fetch_page(request,root,guard,section,channel=None,cursor=None,channels=None,force_refresh=False):
     schema=getattr(request,'schema_version',2);scope=scope_for(section,schema)
-    if channels is None or (schema==3 and (not isinstance(channels,ChannelSnapshot) or channels.scope!=scope or channels.schema!=3)):
-        channels=current_channels(request,root,guard,scope)
+    if channels is None or (schema==3 and (force_refresh or not isinstance(channels,ChannelSnapshot) or channels.scope!=scope or channels.schema!=3)):
+        try:channels=current_channels(request,root,guard,scope)
+        except Exception:
+            if schema==3 and guard()==root:
+                import youtube_page_cache as pc
+                pc.purge(root)
+            raise
     if section=='wall' and channel not in channels:raise ValueError('Channel unavailable')
     if section not in ('wall','latest','favourites','discover'):raise ValueError('Invalid section')
     args={'channel':channel} if channel else {}
@@ -193,7 +198,19 @@ def fetch_page(request,root,guard,section,channel=None,cursor=None,channels=None
         selected=favourites(root)
         if not selected:return [],None,True,channels
         args['favourites']=','.join(selected)
-    response=request('wall',args)
+    cache=None;identity=getattr(request,'cache_identity',None);hit=None
+    if schema==3:
+        import youtube_page_cache as pc
+        try:cache=pc.available(root,guard,request)
+        except (OSError,ValueError):cache=None
+        if not force_refresh:hit=pc.load(cache,identity,channels.version,args)
+    if guard()!=root:raise ValueError('Profile changed')
+    if hit is None:
+        try:response=request('wall',args)
+        except Exception:
+            if schema==3 and guard()==root:pc.purge(root)
+            raise
+    else:response=hit
     if schema==3 and check_scope(response,schema,scope)!=channels.version:raise ValueError('Policy changed')
     values=response.get('videos')
     if not isinstance(values,list) or len(values)>24 or guard()!=root:raise ValueError('Invalid wall')
@@ -203,6 +220,8 @@ def fetch_page(request,root,guard,section,channel=None,cursor=None,channels=None
         seen.add(v['id']);rows.append(v)
     nxt=next_cursor(response.get('next'),schema,channels.version if schema==3 else None,cursor_value)
     if nxt and nxt==cursor:raise ValueError('Repeated cursor')
+    if guard()!=root:raise ValueError('Profile changed')
+    if schema==3 and hit is None:pc.save(cache,identity,channels.version,args,response)
     return rows,nxt,response.get('complete') is True,channels
 
 
