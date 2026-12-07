@@ -17,23 +17,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = 115499e16ce3a400e5c1e20e704c954620e7cd42
-          gh run download 47916645905 --name performance-audit-0.1.1 --dir "$RUNNER_TEMP/accepted"
-          name='script.tvstreaming.performanceaudit-0.1.1.zip'
-          echo "655766a0d7ebd02beef4268017c090d6c64a5df2577c5587ed86765b930fe49c  $RUNNER_TEMP/accepted/$name" | sha256sum -c -
+          test "$(git rev-parse HEAD)" = a704a0376a175a4cc955afc51278abfa05483ad4
+          gh run download 47917917727 --name performance-audit-0.1.2 --dir "$RUNNER_TEMP/accepted"
+          name='script.tvstreaming.performanceaudit-0.1.2.zip'
+          echo "3319bb5ac5dca57baf60682ada7cf58b762bbcbd0c4b8a3764f65f1e4ca9b3d5  $RUNNER_TEMP/accepted/$name" | sha256sum -c -
           test ! -e "$name"
           cp "$RUNNER_TEMP/accepted/$name" "$name"
           python - <<'PY'
           from pathlib import Path
-          name='script.tvstreaming.performanceaudit-0.1.1.zip'
+          name='script.tvstreaming.performanceaudit-0.1.2.zip'
           p=Path('index.html');s=p.read_text()
           anchor='<h2>Diagnostics and alternate Search</h2>\n<ul>'
           assert s.count(anchor)==1
-          s=s.replace(anchor,anchor+f'\n<li><a href="{name}">{name}</a> - Manual read-only Cricky performance and Continue Watching audit. No background service or profile changes.</li>')
+          s=s.replace(anchor,anchor+f'\n<li><a href="{name}">{name}</a> - Manual Cricky audit and explicit version-locked Continue Watching repair with verified backup and restore. No background service. Shared TMDb Helper code change only after confirmation.</li>')
           p.write_text(s)
           p=Path('SHA256SUMS.txt');s=p.read_text()
           assert name not in s
-          p.write_text(s.rstrip()+'\n655766a0d7ebd02beef4268017c090d6c64a5df2577c5587ed86765b930fe49c  '+name+'\n')
+          p.write_text(s.rstrip()+'\n3319bb5ac5dca57baf60682ada7cf58b762bbcbd0c4b8a3764f65f1e4ca9b3d5  '+name+'\n')
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
