@@ -191,3 +191,4 @@ fd2c8b2776a0a2eca165809f2ac0a37b4e4d100f8a17208c3c952142d5a67ac5  zips/script.tv
 852c82f0c772c7eda81a1e1c8ff362a6b885eee43248a105dafc866f0a36e31d  plugin.video.tvstreaming.curated-0.5.27~rc1.zip
 f394309c97f7c4475b878e9f80278ad7a746e30f0a0189d9ac82011311d0658c  plugin.video.tvstreaming.curated-0.5.39~rc1.zip
 b1f4e5b5e90dcfcfac2b78af898fa9242c770fdb9902adc256a215998fafeff5  script.tvstreaming.performanceaudit-0.1.0.zip
+655766a0d7ebd02beef4268017c090d6c64a5df2577c5587ed86765b930fe49c  script.tvstreaming.performanceaudit-0.1.1.zip
