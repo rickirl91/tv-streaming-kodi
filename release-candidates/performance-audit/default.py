@@ -1,6 +1,6 @@
 """Manual Cricky-only diagnostic. No write APIs, services, switching or playback."""
 from pathlib import Path
-import json,time,xml.etree.ElementTree as ET
+import json,time,hashlib,xml.etree.ElementTree as ET
 import xbmc,xbmcaddon,xbmcgui,xbmcvfs
 from audit import NATIVE,ADAPTER,inventory,feed_summary
 
@@ -66,12 +66,34 @@ def compare():
         except Exception:lines.append(title+': unavailable after %.1f seconds'%(time.monotonic()-start))
     if guard()!=root:raise ValueError('profile changed')
     return lines
+def recency_preview(dialog):
+    from recency_audit import read_cache,summarize
+    root=guard()
+    addon=xbmcaddon.Addon('plugin.video.themoviedb.helper')
+    if addon.getAddonInfo('version')!='6.22.7':return ['Installed version not 6.22.7; preview not attempted.']
+    source=Path(xbmcvfs.translatePath(addon.getAddonInfo('path')))/'resources/tmdbhelper/lib/items/directories/sync/lists_currentlywatching.py'
+    reference=Path(__file__).with_name('upstream.sha256').read_text().strip()
+    if source.stat().st_size>65536:raise ValueError('Source size')
+    matched=hashlib.sha256(source.read_bytes()).hexdigest()==reference
+    lines=['Installed 6.22.7 source matches reference: '+str(matched)]
+    if not matched:return lines+['Source differs; preview not attempted.']
+    # Refuse custom/shared cache paths; read only the expected active profile database.
+    if addon.getSetting('cache_location').strip():return lines+['Custom cache location; local preview not attempted.']
+    db=root/'addon_data/plugin.video.themoviedb.helper/database_07/ItemDetails.db'
+    if root not in db.resolve().parents:return lines+['Cache outside profile; preview not attempted.']
+    target=dialog.input('Optional TV show title for rank comparison').strip()[:100]
+    if guard()!=root:raise ValueError('profile changed')
+    try:lines.extend(summarize(*read_cache(db),target=target))
+    except Exception as exc:lines.append('Cache preview unavailable: '+type(exc).__name__)
+    if guard()!=root:raise ValueError('profile changed')
+    return lines
+
 def main():
     guard();d=xbmcgui.Dialog()
-    choice=d.select('TV Streaming - Performance Audit',['Inspect setup (local only)','Compare Continue Watching feeds (manual network read)'])
+    choice=d.select('TV Streaming - Performance Audit',['Inspect setup (local only)','Compare Continue Watching feeds (manual network read)','Preview Continue Watching recency (local cache)'])
     if choice<0:return
     if choice==1 and not d.yesno('Continue Watching comparison','This requests the existing read-only feeds sequentially. It may take time. No playback or settings will change. Continue?'):return
-    lines=local_report() if choice==0 else compare()
+    lines=local_report() if choice==0 else compare() if choice==1 else recency_preview(d)
     guard();d.textviewer('Performance Audit - Cricky','\n'.join(lines))
 if __name__=='__main__':
     try:main()
