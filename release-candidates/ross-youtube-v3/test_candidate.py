@@ -254,6 +254,23 @@ class PlaybackProbeTests(unittest.TestCase):
         p.begin('s',cur);self.assertIsNone(p.end('s','natural_end','ross',items,{A},seen=['y'*11]))
         p.begin('s',cur);self.assertIsNotNone(p.end('s','natural_end','ross',items,{A,B}));p.cancel()
         self.assertIsNone(p.choose('play_next','ross'))
+
+class PlayerObservationTests(unittest.TestCase):
+    def test_exact_identity_not_substring_and_no_secrets(self):
+        from youtube_player_observer import classify_source,Observation
+        self.assertEqual(classify_source('plugin://plugin.video.youtube/play/?video_id='+V,V),'plugin_id_match')
+        self.assertEqual(classify_source('plugin://plugin.video.youtube/play/?video_id='+'x'*11+'&other='+V,V),'plugin_id_mismatch')
+        self.assertEqual(classify_source('http://127.0.0.1:1234/mpd/'+V+'.mpd?secret=hidden',V),'loopback_manifest_match')
+        self.assertEqual(classify_source('https://example.invalid/mpd/'+V+'.mpd?secret=hidden',V),'opaque_http')
+        o=Observation(V);o.event('av_started','https://example.invalid/?secret=hidden');o.event('ended')
+        self.assertNotIn('secret',str(o.report()));self.assertFalse(o.report()['identity_proven'])
+        self.assertEqual(o.report()['terminal'],'ended')
+    def test_manual_stop_error_and_playlist_distinguished(self):
+        from youtube_player_observer import Observation
+        for event in ('stopped','error','profile_changed','timeout'):
+            o=Observation(V);o.event('av_started','opaque',True);o.event(event);o.event('ended')
+            self.assertEqual(o.report()['terminal'],event);self.assertTrue(o.report()['playlist_multiple'])
+            self.assertFalse(o.report()['child_playback_enabled'])
 if __name__=='__main__':unittest.main()
 
 
