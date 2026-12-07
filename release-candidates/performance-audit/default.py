@@ -1,4 +1,4 @@
-"""Manual Cricky-only diagnostic. No write APIs, services, switching or playback."""
+"""Manual Cricky-only audit and explicitly confirmed reversible ordering repair."""
 from pathlib import Path
 import json,time,hashlib,xml.etree.ElementTree as ET
 import xbmc,xbmcaddon,xbmcgui,xbmcvfs
@@ -88,15 +88,44 @@ def recency_preview(dialog):
     if guard()!=root:raise ValueError('profile changed')
     return lines
 
+def repair_menu(dialog,action):
+    from repair import inspect,change
+    root=guard()
+    ident='plugin.video.themoviedb.helper'
+    addon=xbmcaddon.Addon(ident)
+    if addon.getAddonInfo('version')!='6.22.7':return ['Version mismatch. No changes made.']
+    base=(translated('special://home/')/'addons'/ident).resolve()
+    if Path(xbmcvfs.translatePath(addon.getAddonInfo('path'))).resolve()!=base:return ['Unexpected installation location. No changes made.']
+    source=base/'resources/tmdbhelper/lib/items/directories/sync/lists_currentlywatching.py'
+    backup=root/'addon_data/script.tvstreaming.performanceaudit/repair-backups/6.22.7/lists_currentlywatching.py.original'
+    if base not in source.resolve().parents or root not in backup.resolve().parents:return ['Unexpected file location. No changes made.']
+    reference=Path(__file__).with_name('upstream.sha256').read_text().strip()
+    state,_,_=inspect(source,backup,reference)
+    if action=='apply' and state=='patched':return ['Already repaired. Restart Kodi if not already restarted.']
+    if action=='restore' and state=='original':return ['Original source already installed. No changes needed.']
+    message=('Apply the verified timestamp-only correction? This changes shared TMDb Helper code used by all profiles. Original file is backed up and can be restored here. No Trakt settings, viewing data or playback routes change. Fully restart Kodi afterwards.' if action=='apply' else 'Restore the exact original TMDb Helper 6.22.7 source? Fully restart Kodi afterwards.')
+    if not dialog.yesno('Continue Watching repair',message):return ['Cancelled. No changes made.']
+    def recheck():
+        if guard()!=root or xbmcaddon.Addon(ident).getAddonInfo('version')!='6.22.7':raise ValueError('Profile or version changed')
+        if base not in source.resolve().parents or root not in backup.resolve().parents:raise ValueError('Path changed')
+    try:
+        result=change(source,backup,reference,action,recheck)
+        return ['Result: '+result,'Original backup verified.','Installed source read-back verified.','Fully exit and restart Kodi before testing.','No database, Trakt or settings changes.']
+    except Exception as exc:
+        # Do not claim no changes if an error occurred after the atomic replacement.
+        try:current=inspect(source,backup,reference)[0]
+        except Exception:current='unconfirmed'
+        return ['Repair operation did not complete normally: '+type(exc).__name__,'Current source: '+current,'Do not repeat blindly. Send this report.']
+
 def main():
     guard();d=xbmcgui.Dialog()
-    choice=d.select('TV Streaming - Performance Audit',['Inspect setup (local only)','Compare Continue Watching feeds (manual network read)','Preview Continue Watching recency (local cache)'])
+    choice=d.select('TV Streaming - Performance Audit',['Inspect setup (local only)','Compare Continue Watching feeds (manual network read)','Preview Continue Watching recency (local cache)','Apply Continue Watching ordering repair','Restore original Continue Watching code'])
     if choice<0:return
     if choice==1 and not d.yesno('Continue Watching comparison','This requests the existing read-only feeds sequentially. It may take time. No playback or settings will change. Continue?'):return
-    lines=local_report() if choice==0 else compare() if choice==1 else recency_preview(d)
+    lines=local_report() if choice==0 else compare() if choice==1 else recency_preview(d) if choice==2 else repair_menu(d,'apply' if choice==3 else 'restore')
     guard();d.textviewer('Performance Audit - Cricky','\n'.join(lines))
 if __name__=='__main__':
     try:main()
     except Exception:
         if xbmc.getInfoLabel('System.ProfileName').strip().casefold()=='cricky':
-            xbmcgui.Dialog().ok('Performance Audit','Unavailable. Stay in idle Cricky with Arctic Fuse 3. No changes were made.')
+            xbmcgui.Dialog().ok('Performance Audit','Unavailable. Stay in idle Cricky with Arctic Fuse 3. Inspect repair status before retrying.')

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="script.tvstreaming.performanceaudit" name="TV Streaming - Performance Audit" version="0.1.1" provider-name="TV Streaming">
+<addon id="script.tvstreaming.performanceaudit" name="TV Streaming - Performance Audit" version="0.1.2" provider-name="TV Streaming">
 <requires><import addon="xbmc.python" version="3.0.0"/></requires>
 <extension point="xbmc.python.script" library="default.py"><provides>executable</provides></extension>
-<extension point="xbmc.addon.metadata"><summary lang="en_GB">Read-only Cricky setup and Continue Watching diagnosis</summary><description lang="en_GB">Explicit foreground audit. No background service, playback, profile switching, credential reads or configuration changes.</description><platform>all</platform><license>MIT</license></extension>
+<extension point="xbmc.addon.metadata"><summary lang="en_GB">Cricky setup audit and reversible ordering repair</summary><description lang="en_GB">Explicit foreground audit and confirmed version-locked source repair with backup and restore. No background service, playback, profile switching or credential reads.</description><platform>all</platform><license>MIT</license></extension>
 </addon>
