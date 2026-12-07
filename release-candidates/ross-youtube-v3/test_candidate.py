@@ -34,7 +34,11 @@ class Test(unittest.TestCase):
         self.assertEqual(list(h),[A]);self.assertEqual(list(y.current_channels(r,'ross',lambda:'ross','discover')),[A,B])
         rows=d.rows(h,schema=3);self.assertEqual([x['label'] for x in rows],['Your Channels','Latest Videos','Discover',A])
         self.assertTrue(d.valid_rows(rows))
+        self.assertTrue(all(x['widget_style']=='Board' for x in rows))
+        self.assertTrue(d.valid_rows([{**x,'widget_style':'Landscape'} for x in rows]))
+        self.assertFalse(d.valid_rows([rows[0],{**rows[1],'widget_style':'Landscape'},*rows[2:]]))
         self.assertTrue(d.valid_rows(d.rows({})))
+        self.assertTrue(all(x['widget_style']=='Landscape' for x in d.rows({})))
         r.inject=True
         with self.assertRaises(ValueError):y.current_channels(r,'ross',lambda:'ross')
     def test_versioned_pagination_and_scope(self):

@@ -23,39 +23,45 @@ def label(value):
     return y.clean_text(re.sub(r'[\[\]{}$<>]', ' ', value if isinstance(value,str) else ''),150) or 'Approved channel'
 
 
-def home_row(name, section, channel=None):
+def home_row(name, section, channel=None, style='Landscape'):
+    if style not in ('Landscape','Board'):raise ValueError('Invalid widget style')
     params={'youtube':section,'view':'home'}
     if channel is not None:params['channel']=channel
-    return dict(c.row(name,c.URL+'?'+urlencode(params)+'&rev='+REVISION_EXPR),widget_style='Landscape')
+    return dict(c.row(name,c.URL+'?'+urlencode(params)+'&rev='+REVISION_EXPR),widget_style=style)
 
 
 def rows(channels, has_favourites=False, recent=(), schema=2):
     if not isinstance(channels,dict) or len(channels)>(MAX_CHANNELS if schema==3 else 32):raise ValueError('Invalid channel count')
-    result=[home_row('Your Channels','channels'),home_row('Latest Videos','latest')]
-    if schema==3:result.append(home_row('Discover','discover'))
-    if has_favourites:result.append(home_row('Favourites','favourites'))
+    style='Board' if schema==3 else 'Landscape'
+    result=[home_row('Your Channels','channels',style=style),home_row('Latest Videos','latest',style=style)]
+    if schema==3:result.append(home_row('Discover','discover',style=style))
+    if has_favourites:result.append(home_row('Favourites','favourites',style=style))
     from youtube_order import ordered as order_channels
     ordered=order_channels(channels,recent)
     for key,value in ordered:
         if not isinstance(key,str) or not CHANNEL_ID.fullmatch(key) or not isinstance(value,dict) or value.get('channelId')!=key:raise ValueError('Invalid channel identity')
         if schema==3 and value.get('placement')!='subscribed':raise ValueError('Unexpected Home placement')
-        result.append(home_row(label(value.get('title')),'wall',key))
+        result.append(home_row(label(value.get('title')),'wall',key,style))
     return result
 
 
 def valid_rows(value):
     """Only exact generated paths, fixed revision expression, and safe labels."""
-    if not isinstance(value,list) or not 2<=len(value)<=MAX_CHANNELS+4 or value[:2]!=rows({}):return False
+    if not isinstance(value,list) or not 2<=len(value)<=MAX_CHANNELS+4:return False
+    style=value[0].get('widget_style') if isinstance(value[0],dict) else None
+    if style not in ('Landscape','Board'):return False
+    if value[:2]!=[home_row('Your Channels','channels',style=style),home_row('Latest Videos','latest',style=style)]:return False
     tail=value[2:];seen=set()
-    next_mode=bool(tail and tail[0]==home_row('Discover','discover'))
+    next_mode=bool(tail and tail[0]==home_row('Discover','discover',style=style))
     if next_mode:tail=tail[1:]
+    if style=='Board' and not next_mode:return False
     if len(value)>(MAX_CHANNELS+4 if next_mode else 35):return False
-    if tail and tail[0]==home_row('Favourites','favourites'):tail=tail[1:]
+    if tail and tail[0]==home_row('Favourites','favourites',style=style):tail=tail[1:]
     for item in tail:
         if not isinstance(item,dict) or not isinstance(item.get('label'),str) or not isinstance(item.get('path'),str):return False
         title=item['label'];path=item['path']
         m=re.fullmatch(re.escape(c.URL+'?youtube=wall&view=home&channel=')+r'(UC[A-Za-z0-9_-]{22})'+re.escape('&rev='+REVISION_EXPR),path)
-        if not m or m[1] in seen or label(title)!=title or item!=home_row(title,'wall',m[1]):return False
+        if not m or m[1] in seen or label(title)!=title or item!=home_row(title,'wall',m[1],style):return False
         seen.add(m[1])
     return True
 
