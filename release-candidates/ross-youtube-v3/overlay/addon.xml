@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="plugin.video.tvstreaming.curated" name="TV Streaming Child Profile Setup" version="0.5.33~rc1" provider-name="TV Streaming">
+  <requires><import addon="xbmc.python" version="3.0.0"/></requires>
+  <extension point="xbmc.python.script" library="default.py"/>
+  <extension point="xbmc.python.pluginsource" library="directory.py"><provides>video</provides></extension>
+  <extension point="xbmc.service" library="ross_watchdog.py"/>
+  <extension point="xbmc.addon.metadata"><summary lang="en_GB">Supervised child catalogue and local movie playback pilot</summary><description lang="en_GB">Ross-only rating-filtered metadata catalogue with local search and separate rollback. Not a parental-control enforcement layer.</description><platform>all</platform></extension>
+</addon>

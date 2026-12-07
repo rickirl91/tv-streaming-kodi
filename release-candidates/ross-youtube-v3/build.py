@@ -1,0 +1,28 @@
+"""Build the isolated review ZIP from the exact tracked base; no deployment."""
+from pathlib import Path
+import hashlib, zipfile, ast, xml.etree.ElementTree as ET
+ROOT=Path(__file__).resolve().parents[2]
+HERE=Path(__file__).resolve().parent
+BASE=ROOT/'plugin.video.tvstreaming.curated-0.5.32~rc1.zip'
+OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.33~rc1.zip'
+PREFIX='plugin.video.tvstreaming.curated/'
+def build():
+    # Match the tracked Git blob, not a similarly named replacement.
+    raw=BASE.read_bytes()
+    if hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()!='70312df76174a3a8409ab6dddd0b286d931e667d':
+        raise ValueError('Wrong base package')
+    overlays={PREFIX+p.name:p.read_bytes() for p in (HERE/'overlay').iterdir() if p.is_file()}
+    with zipfile.ZipFile(BASE) as old:
+        assert old.testzip() is None
+        entries={info.filename:old.read(info) for info in old.infolist()}
+    entries.update(overlays)
+    for name,value in entries.items():
+        if name.endswith('.py'):ast.parse(value,filename=name)
+        if name.endswith('.xml'):ET.fromstring(value)
+    OUTPUT.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(OUTPUT,'w',zipfile.ZIP_DEFLATED) as out:
+        for name,value in sorted(entries.items()):out.writestr(name,value)
+    with zipfile.ZipFile(OUTPUT) as out:assert out.testzip() is None
+    print(OUTPUT.name,hashlib.sha256(OUTPUT.read_bytes()).hexdigest())
+    return OUTPUT
+if __name__=='__main__':build()

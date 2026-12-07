@@ -1,0 +1,7 @@
+# Ross YouTube v3 Kodi candidate — 0.5.33~rc1
+Review-only development branch, derived from the exact tracked 0.5.32~rc1 ZIP. No production update, no deployment workflow, no credentials committed.
+- Default reader remains v2. V3 selection requires explicit schemaVersion=3 in parent-controlled master reader configuration after coordinated migration; existing setup UI still saves v2, and no new activation UI is exposed. Never fall back on v3 error.
+- V3 Home includes only subscribed channels and a Discover row drawing from the full approved pool. Discover-only channels have no permanent Home row. Discover is an approved catalogue feed, not yet personalized recommendations or unapproved channel requests.
+- V3 list/wall requests validate scope and version, reject unknown placement and changed-version cursors, and use the existing bounded prefetch and display cache. V3 catalogue has no playback authorization, including the parent test; v2 supervised behavior unchanged. No new playback routes.
+- 100-channel validation envelope. Full upload indexing, durable cache, visual polishing, Shorts, favourites authorization in v3, requests and history remain separate.
+- Run python release-candidates/ross-youtube-v3/test_candidate.py to reconstruct candidate and execute offline fixtures, Python/XML syntax, ZIP integrity. Build output stays untracked. Do not install until Worker exact-source comparison, coordinated migration, full regression and Xbox acceptance.
