@@ -193,3 +193,4 @@ f394309c97f7c4475b878e9f80278ad7a746e30f0a0189d9ac82011311d0658c  plugin.video.t
 b1f4e5b5e90dcfcfac2b78af898fa9242c770fdb9902adc256a215998fafeff5  script.tvstreaming.performanceaudit-0.1.0.zip
 655766a0d7ebd02beef4268017c090d6c64a5df2577c5587ed86765b930fe49c  script.tvstreaming.performanceaudit-0.1.1.zip
 3319bb5ac5dca57baf60682ada7cf58b762bbcbd0c4b8a3764f65f1e4ca9b3d5  script.tvstreaming.performanceaudit-0.1.2.zip
+6742128374c40c797fb279de708efe77048043269a539d8e9824fe81a976b544  script.tvstreaming.performanceaudit-0.1.3.zip
