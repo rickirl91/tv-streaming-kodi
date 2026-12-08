@@ -207,3 +207,4 @@ d9a4ac09d579bd469e072098a7d682cefb3438b58412885806fc80b7419ebc37  script.tvstrea
 d395492c8dd48de476139529e649b80f2c41fb442cf499d8d9a1fab0e3484e81  script.tvstreaming.reality-0.1.0.zip
 06a9c84b51f5c2cbfb795821ec7e1289d1b740249750206d2ac41cfe6caecbd0  script.tvstreaming.realitynav-0.1.0.zip
 8a080f582609c65b58e18d782d1949fa547e78f1742b025b7aaa9d1ac47c6f02  script.tvstreaming.reality-0.1.1.zip
+cb51fcb4f51a434693fbaa390fad343cb21c2439ce65b53792a30f104fe0bd87  script.tvstreaming.reality-0.1.2.zip
