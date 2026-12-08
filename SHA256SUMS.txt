@@ -199,3 +199,4 @@ e9282dd16dc79934cf90cd6854ea6870558a58148d1ce609dfd327c2428fbfd0  script.tvstrea
 6adbc5883d402a82ac7dad8d698d6157cb98ae4d102df6a621aff7b4586706b6  script.tvstreaming.transitionaudit-0.1.5.zip
 cab7d435ceceec6f2a482bc52c821a0e0e4e2af9cba95f4ba2b5cda49825acfe  script.tvstreaming.serviceopt-0.1.0.zip
 9e60fb2b8a5fec2f5f8c3bcbe67b918cd1ccc89246063acced5c6fec2b12a1df  script.tvstreaming.cacheopt-0.1.0.zip
+504ce7b835ee8126ffbc3610ea4a9d1eb25dfa9c6a581eb208012235431e51c8  script.tvstreaming.adultperf-0.2.0.zip
