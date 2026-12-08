@@ -204,3 +204,4 @@ c3ecdba54bfb63b52d868ee2e0e0df2fef5f43b89b4a5d9e246b55b963617c3f  script.tvstrea
 07a682c4019e481c74e323a73044d51950a9f6b31d1dbd2315c886c417e99ecc  script.tvstreaming.profileselector-0.1.1.zip
 d9a4ac09d579bd469e072098a7d682cefb3438b58412885806fc80b7419ebc37  script.tvstreaming.selectorpolish-0.1.0.zip
 75c76a1b4a63184fc1155a3b68578c0adb560753f3c5183fc8099580fc002cf6  script.tvstreaming.selectorfinish-0.1.0.zip
+d395492c8dd48de476139529e649b80f2c41fb442cf499d8d9a1fab0e3484e81  script.tvstreaming.reality-0.1.0.zip
