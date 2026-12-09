@@ -218,3 +218,4 @@ b944c4f331ee244cf14310780fed5d45102cc1e82cea32617527c59305cc06f6  script.tvstrea
 4149750ec601c2eae84190c588d6673745b3fe3fddc66b5b35786b1db556f8a0  script.tvstreaming.profilehubaudit-0.1.0.zip
 755b8f9581100c3dd1f6392b04acf0c2a9ba61d2ff1b56c39af0ecb9868af12d  script.tvstreaming.switchprobe-0.1.0.zip
 b6ce32cc8d4a18d79ad1bc1c019c2a8bee639abbdfdd448a5e52739307abd5fb  script.tvstreaming.switchselector-0.1.0.zip
+c6a35a5daac8f68d611298d15429868b6f186544d177d7ef36dd0723c33f8756  script.tvstreaming.switchpower-0.1.0.zip
