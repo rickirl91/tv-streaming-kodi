@@ -211,3 +211,4 @@ cb51fcb4f51a434693fbaa390fad343cb21c2439ce65b53792a30f104fe0bd87  script.tvstrea
 4caffcf99fd2c11d332f2dd6621e62bb14df58ba47b16e21049567a5be198561  plugin.video.tvstreaming.realitycollections-0.1.0.zip
 634de3e1f91c59331b70027546b9fd348cf3283e666fec6c34509076aee91e4f  script.tvstreaming.realitycollectionslauncher-0.1.0.zip
 f4a1251d75450c8c86d79bdb260b7fad3705feee83577d61265285cf36465e3c  script.tvstreaming.collectionrepair-0.1.0.zip
+55bc6629dea0e4584f8e1d36a167d81e2ac59db9eae686187dec1c4ac25d21a7  script.tvstreaming.petersbrand-0.1.0.zip
