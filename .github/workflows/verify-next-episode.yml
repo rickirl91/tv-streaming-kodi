@@ -16,6 +16,36 @@ permissions:
   contents: read
 
 jobs:
+  verify-next-episode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q src/nextepisode tests/test_next_episode_service.py
+      - name: Check Next Episode release parity
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          from xml.etree import ElementTree
+          from zipfile import ZipFile
+          source = Path('src/nextepisode')
+          addon = ElementTree.parse(source / 'addon.xml').getroot()
+          prefix = addon.get('id') + '/'
+          package = Path(prefix[:-1] + '-' + addon.get('version') + '-RC.zip')
+          expected = {prefix + p.relative_to(source).as_posix(): p.read_bytes() for p in source.rglob('*') if p.is_file() and '__pycache__' not in p.parts}
+          with ZipFile(package) as z:
+              assert z.testzip() is None
+              assert sorted(z.namelist()) == sorted(expected)
+              assert all(z.read(name) == data for name, data in expected.items())
+          assert hashlib.sha256(package.read_bytes()).hexdigest() + '  ' + package.name in Path('SHA256SUMS.txt').read_text().splitlines()
+          print('Next Episode ZIP source parity and SHA256 verified')
+          PY
+      - run: python -m unittest discover -s tests -p 'test_next_episode*.py' -v
+      - run: python -m unittest discover -s tests -p 'test_directory_successor.py' -v
+      - run: python -m unittest discover -s tests -p 'test_native_directory_candidate.py' -v
   verify:
     runs-on: ubuntu-latest
     steps:

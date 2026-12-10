@@ -248,6 +248,69 @@ class ServiceTests(unittest.TestCase):
                 self.assertEqual(self.kodi.executebuiltin.call_count, int(choice is True))
                 self.assertEqual(self.service.controller.consecutive, 0)
 
+    def test_idle_service_skips_route_and_player_queries(self):
+        self.service.reset()
+        self.player.reset_mock()
+        with patch.object(self.module, "active_route", side_effect=AssertionError("idle route poll")):
+            for now in range(1, 21):
+                self.service.step(now)
+        self.player.isPlaying.assert_not_called()
+        self.player.isPlayingVideo.assert_not_called()
+        self.kodi.executebuiltin.assert_not_called()
+
+    def test_idle_start_revalidates_route_after_settings_change(self):
+        self.service.reset()
+        self.service.route = None
+        self.player.events.extend(("starting", "started"))
+        self.service.step(1)
+        self.assertTrue(self.service.armed)
+        self.assertIsNotNone(self.service.route)
+        self.service.probe.assert_called()
+
+    def test_idle_event_sequence_preserves_stop(self):
+        self.service.reset()
+        self.service.route = None
+        self.player.events.extend(("starting", "started", "stopped"))
+        self.service.step(1)
+        self.assertFalse(self.service.armed)
+        self.kodi.executebuiltin.assert_not_called()
+
+    def test_idle_event_rejects_other_profile(self):
+        self.service.reset()
+        self.profile = "Ross"
+        self.player.events.extend(("starting", "started"))
+        self.service.step(1)
+        self.assertFalse(self.service.armed)
+        self.assertIsNone(self.service.route)
+        self.kodi.executebuiltin.assert_not_called()
+
+    def test_aborted_step_does_not_query_route(self):
+        self.monitor.abortRequested.return_value = True
+        with patch.object(self.module, "active_route", side_effect=AssertionError("abort route poll")):
+            self.service.step(1)
+        self.kodi.executebuiltin.assert_not_called()
+
+    def test_idle_shutdown_avoids_gui_cleanup_when_clean(self):
+        self.service.reset()
+        self.service.diagnostics_dirty = False
+        self.service.diagnostic_window.reset_mock()
+        self.service.shutdown()
+        self.service.diagnostic_window.clearProperty.assert_not_called()
+        self.assertFalse(self.service.armed)
+        self.kodi.executebuiltin.assert_not_called()
+
+    def test_dirty_shutdown_closes_overlay_and_clears_diagnostic(self):
+        self.service.step(1)
+        overlay = self.service.overlay
+        self.assertIsNotNone(overlay)
+        self.service.diagnostic_window.getProperty.return_value = "{}"
+        self.service.record_status("test")
+        self.service.shutdown()
+        overlay.close.assert_called_once()
+        self.service.diagnostic_window.clearProperty.assert_called_once_with("tvstreaming.nextdiagnostic")
+        self.assertFalse(self.service.diagnostics_dirty)
+        self.kodi.executebuiltin.assert_not_called()
+
     def test_conflicting_autoplay_and_route_changes(self):
         self.upnext = True
         self.assertIsNone(self.module.active_route())

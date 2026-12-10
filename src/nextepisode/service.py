@@ -174,6 +174,24 @@ class Service:
         self.attempts = 0
         self.path = xbmcaddon.Addon(SERVICE).getAddonInfo("path")
         self.diagnostic_window = xbmcgui.Window(10000)
+        self.route_initialized = False
+        # Preserve existing diagnostic cleanup, but avoid an unnecessary GUI
+        # call at idle shutdown when the property is known to be empty.
+        try:
+            value = self.diagnostic_window.getProperty("tvstreaming.nextdiagnostic")
+            self.diagnostics_dirty = bool(value)
+        except Exception:
+            self.diagnostics_dirty = True
+
+    def idle(self):
+        return (not self.armed and self.pending is None and self.overlay is None
+                and self.ending is None and self.confirm_until is None)
+
+    def shutdown(self):
+        self.reset()
+        if self.diagnostics_dirty:
+            self.diagnostic_window.clearProperty("tvstreaming.nextdiagnostic")
+            self.diagnostics_dirty = False
 
     def close(self):
         if self.overlay:
@@ -228,6 +246,7 @@ class Service:
         if self.file is None:
             self.file = self.player.getPlayingFile()
         try:
+            self.diagnostics_dirty = True
             self.diagnostic_window.setProperty("tvstreaming.nextdiagnostic", snapshot())
         except Exception:
             pass
@@ -246,6 +265,7 @@ class Service:
         try:
             data = json.loads(self.diagnostic_window.getProperty('tvstreaming.nextdiagnostic') or '{}')
             data[section] = {'status': status, 'attempt': self.attempts, **details}
+            self.diagnostics_dirty = True
             self.diagnostic_window.setProperty('tvstreaming.nextdiagnostic', json.dumps(data))
         except Exception:
             pass
@@ -330,13 +350,27 @@ class Service:
         return True
 
     def step(self, now):
+        if self.monitor.abortRequested():
+            return
+        idle = self.idle()
+        with self.player.lock:
+            has_events = bool(self.player.events)
+        # No Kodi GUI, settings or player queries while idle after initialization.
+        # Player callbacks wake the normal guarded path on the next service tick.
+        if self.route_initialized and idle and not has_events:
+            return
         route = active_route()
+        self.route_initialized = True
         if route != self.route or not route:
             self.reset()
             self.route = route
-            with self.player.lock:
-                self.player.events.clear()
-            return
+            if not idle or not route:
+                with self.player.lock:
+                    self.player.events.clear()
+                return
+            # A fresh idle playback sequence may follow a settings change.
+            # Process the whole sequence (including stop/error) only if the
+            # current Cricky route passes the existing validation.
         if self.pending and now >= self.pending[1]:
             self.pending = None
             self.controller.consecutive = 0
@@ -415,14 +449,15 @@ def run():
             try:
                 service.step(monotonic())
             except Exception as exc:
+                if monitor.abortRequested():
+                    break
                 service.record_status(type(exc).__name__, "service_error")
                 service.reset()
                 xbmc.log("[TV Streaming Next Episode] Playback state unavailable", xbmc.LOGWARNING)
             if monitor.waitForAbort(0.25):
                 break
     finally:
-        service.reset()
-        xbmcgui.Window(10000).clearProperty("tvstreaming.nextdiagnostic")
+        service.shutdown()
 
 
 if __name__ == "__main__":
