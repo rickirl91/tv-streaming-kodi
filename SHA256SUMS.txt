@@ -246,3 +246,4 @@ ab6a2221f5daaacf79ae401909777292f58b458cb2c656d6822892508a35d59d  script.tvstrea
 55264fbc89a32b379501210ca4306a155c70a3d94c45c72b4d894770977f4ea4  script.tvstreaming.catalogueengine-0.1.0.zip
 a24852fdbd61c764ce9b2b1c9a99225a17d490b442653cdde7d8475c55257d72  script.tvstreaming.catalogueengine-0.2.0.zip
 5c1c64f95ec077f3af3b5821efa5052c307db6477e7d3ef4af6c1f2283acd7aa  script.tvstreaming.lazywall-0.3.2-RC.zip
+689ee83bbd4d5868817e0e536fdf8d742ab989006efa74935694125dd3735387  script.tvstreaming.hubperf-0.1.0.zip
