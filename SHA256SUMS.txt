@@ -237,3 +237,4 @@ dbbc4fda232733caad1f78c23da57f18c17299b8ab9109d0af5290a80fd20405  script.tvstrea
 21f9f11c03c53d6a65bece7eed8a9c9972ad03d1de36cb23e4944be1e1f9db74  script.tvstreaming.maintenance-0.1.0.zip
 19068596e41b02592419bdfb96a688b091bb9294ed04aa351bcd3ca939361d42  script.tvstreaming.switchroute-0.1.5.zip
 47da430f502acb6be50087ac2b8b6bf07200e95da32e0dfaafdebe02560c000e  script.tvstreaming.switchselector-0.1.5.zip
+5fc6f526b93677206f4d0b7b6811021064dfd0db1658b76dfc7135496e989ee4  script.tvstreaming.startuphandover-0.1.6.zip
