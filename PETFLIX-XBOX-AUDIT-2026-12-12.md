@@ -35,6 +35,12 @@ The operator confirmed the Xbox screen froze. Guest Diagnostic 0.1.1 showed an u
 
 Preserve this previous-session log. Inspect the same log with Guest Diagnostic 0.1.2, after verifying the diagnostic add-on checkpoint if an install is needed. The update distinguishes logged worker waits from actual termination deadlines and groups explicit invoker IDs. No additional switch or restart is needed to inspect this file. Even with invoker attribution, a targeted runtime change needs evidence of the work blocking shutdown.
 
+## Diagnostic checkpoint and follow-up
+
+A fresh encrypted Xbox export passed the backup receiver's per-file verification (35,024 files, zero collection issues). The installed Guest Diagnostic 0.1.1 source was compared byte for byte with the original installer, including its manifest. The rollback installer was staged separately and ZIP-verified. No other add-on declares it as a dependency in the exported manifests. The verified archive remains private. This checkpoint supports restoration of the diagnostic add-on and does not establish full Kodi disaster recovery.
+
+Diagnostic 0.1.2 has a shutdown-only view retaining an invoker alias, a recognized add-on-relative entry point, and the explicit deadline when present. Nine targeted tests passed. The verified package was staged on a temporary, local Xbox installer after the checkpoint passed. Inspect the preserved previous-session log without switching profiles or restarting. No runtime fix is authorised for deployment until the blocking work is attributed and the affected files can be reverted. The verified newer export also maps the live service inventory to real extension entry points, including TMDb Helper's distinct `resources/service.py`, `resources/plugin.py` and `resources/script.py`.
+
 ## Service triage
 
 | Evidence | Interpretation and next check |
