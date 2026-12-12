@@ -1,0 +1,6 @@
+<addon id="script.tvstreaming.autorefresh" name="PETFLIX Automatic Catalogue" version="0.1.1~rc1" provider-name="PETFLIX">
+ <requires><import addon="xbmc.python" version="3.0.0"/><import addon="script.tvstreaming.discovery" version="0.1.6"/></requires>
+ <extension point="xbmc.python.script" library="default.py"><provides>executable</provides></extension>
+ <extension point="xbmc.service" library="service.py"/>
+ <extension point="xbmc.addon.metadata"><summary lang="en_GB">Opt-in idle catalogue refresh and row inventory</summary><description lang="en_GB">Cricky property refresh pilot. Adult discovery row inventory. No skin changes. This product uses the TMDB API but is not endorsed or certified by TMDB.</description><platform>all</platform><license>GPL-3.0-or-later</license></extension>
+</addon>
