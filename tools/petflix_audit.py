@@ -155,6 +155,15 @@ def main():
         def emit(event, data):
             file.write(json.dumps({'time': stamp(), 'elapsed_s': round(time.monotonic() - origin_time, 3), 'event': event, 'data': data}) + '\n')
             file.flush()
+        def emit_sample():
+            try:
+                emit('sample', sample(client, args.container))
+                return None
+            except (OSError, ValueError) as exc:
+                status = getattr(exc, 'code', None)
+                emit('connection_failure', {'error_type': type(exc).__name__, 'http_status': status})
+                return status
+
         print('Redacted report:', out, flush=True)
         client = None
         try:
@@ -178,17 +187,13 @@ def main():
                 finish = time.monotonic() + args.seconds
                 try:
                     while time.monotonic() < finish:
-                        try:
-                            emit('sample', sample(client, args.container))
-                        except (OSError, ValueError) as exc:
-                            emit('connection_failure', {'error_type': type(exc).__name__,
-                                                        'http_status': getattr(exc, 'code', None)})
-                            if getattr(exc, 'code', None) in (401, 403):
-                                break
+                        if emit_sample() in (401, 403):
+                            break
                         time.sleep(args.interval)
                 except KeyboardInterrupt:
                     pass
                 emit('logs_after', session_logs(client, known_ids))
+                emit_sample()  # A connection may return during the post-watch log check.
             emit('finished', True)
         except (OSError, ValueError, RuntimeError) as exc:
             emit('stopped', {'error_type': type(exc).__name__, 'http_status': getattr(exc, 'code', None)})
