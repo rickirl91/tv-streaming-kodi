@@ -39,3 +39,7 @@ The Xbox verified five original source files and zero instrumented. Trace 0.1.1 
 The errors establish denial at that location. They do not establish whether Kodi permits a compliant checkpoint workspace for this installer. Do not remove the transaction lock, change Xbox access controls, or keep testing lock variants in that location. Preserve all originals and retain the guarded installer source.
 
 If a further Guest comparison is needed, use Kodi's built-in debug logging for one supervised native attempt with LAN watch active. Leave component-specific HTTP and JSON-RPC logging off. Keep the PIN on Xbox and raw log local. Use the existing diagnostic to inspect the redacted shutdown window, then restore the previous debug-logging setting. Native logs can improve service ordering and worker attribution. They cannot guarantee the operation-level coverage the five-file phase instrumentation would provide. [Kodi logging settings](https://kodi.wiki/view/Settings/System/Logging).
+
+## Native fallback LAN result
+
+The second supervised native attempt displayed Kodi's numeric dialog, then the native Profiles window under Cricky at 22:11:03.674 UTC. The first timeout completed at 22:11:12.781. No Guest sample or successful reconnection was observed through the final probe at 22:15:46.112. Both end-of-watch log requests timed out. Physical outcome, marker placement and debug log contents await the on-console redacted report. No trace source was applied and no SSH, remote shell or access-control changes were used.
