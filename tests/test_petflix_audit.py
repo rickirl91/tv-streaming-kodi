@@ -88,8 +88,24 @@ class PETFLIXTests(unittest.TestCase):
                                            'invoker_waiting_for_worker': 1, 'invoker_timeout': 1})
         self.assertEqual([x['invoker'] for x in result['events']], [1, 1, 1])
         self.assertEqual([x['logger_thread'] for x in result['events']], [1, 2, 1])
+        self.assertEqual(result['events'][-1]['deadline_seconds'], 5)
+        self.assertEqual(result['events'][-1]['addon'], 'plugin.video.themoviedb.helper')
+        self.assertEqual(result['events'][-1]['entry'], 'service.py')
+        self.assertNotIn('deadline_seconds', result['events'][1])
         self.assertNotIn('797', json.dumps(result))
         self.assertNotIn('150', json.dumps(result))
+
+    def test_invoker_entry_strips_absolute_prefixes_and_refuses_untrusted_paths(self):
+        raw = b"\n".join((
+            br"2026-12-12 21:08:35 T:1 ERROR: CPythonInvoker(3, Q:\private\addons\service.example.other\lib\main.py): script didn't stop in 5 seconds",
+            br"2026-12-12 21:08:40 T:1 ERROR: CPythonInvoker(4, Q:\private\outside\service.example.other\..\hidden.py): script didn't stop in 5 seconds",
+        ))
+        events = summarize_log(raw, {'service.example.other'})['events']
+        self.assertEqual([x['invoker'] for x in events], [1, 2])
+        self.assertEqual(events[0]['entry'], 'lib/main.py')
+        self.assertNotIn('entry', events[1])
+        self.assertNotIn('private', json.dumps(events))
+        self.assertNotIn('hidden.py', json.dumps(events))
 
     def test_only_exact_kodi_session_paths(self):
         client = Fixture()

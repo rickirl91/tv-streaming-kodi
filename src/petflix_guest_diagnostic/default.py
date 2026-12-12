@@ -37,13 +37,19 @@ def collect(previous):
     return redacted
 
 
-def display(report):
+def display(report, shutdown_only=False):
     rows = [report['log'], report['scope'], 'Parsed log headers: ' + str(report['parsed_headers'])]
     rows.extend(f'{name}: {count}' for name, count in sorted(report['counts'].items()))
-    rows.extend((
-        f"{event['time'][11:]} invoker {event['invoker'] or '?'}: "
-        + ', '.join(event['events']) + (' | ' + ', '.join(event['addons']) if event['addons'] else '')
-    ) for event in report['events'][-24:])
+    events = report['events']
+    if shutdown_only:
+        shutdown = {'invoker_timeout', 'invoker_waiting_for_worker', 'invoker_abort_requested',
+                    'service_stop', 'network_services_down', 'profile_settings_failure'}
+        events = [event for event in events if shutdown.intersection(event['events'])]
+    for event in events[-24:]:
+        detail = event['addon'] + '/' + event['entry'] if 'entry' in event else ', '.join(event['addons'])
+        deadline = f" ({event['deadline_seconds']} s deadline)" if 'deadline_seconds' in event else ''
+        rows.append(f"{event['time'][11:]} invoker {event['invoker'] or '?'}: "
+                    + ', '.join(event['events']) + deadline + (' | ' + detail if detail else ''))
     return '\n'.join(rows)
 
 
@@ -72,7 +78,7 @@ def main():
         dialog.ok(TITLE, 'Use only in idle Cricky.')
         return
     choice = dialog.select(TITLE, [
-        'Inspect previous-session log', 'Inspect current-session log',
+        'Inspect previous-session shutdown invokers', 'Inspect current-session log',
         'Mark next native Guest attempt', 'Save previous-session report (redacted JSON)',
         'Save current-session report (redacted JSON)',
     ])
@@ -88,7 +94,7 @@ def main():
         if choice in (3, 4):
             dialog.ok(TITLE, 'Saved under the diagnostic add-on’s profile reports: ' + save(report))
         else:
-            dialog.textviewer(TITLE, display(report))
+            dialog.textviewer(TITLE, display(report, shutdown_only=choice == 0))
     except (OSError, ValueError, RuntimeError):
         dialog.ok(TITLE, 'The selected report was unavailable.')
 

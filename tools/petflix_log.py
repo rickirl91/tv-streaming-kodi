@@ -33,8 +33,22 @@ EVENTS = {
 }
 EVENTS = tuple((name, re.compile(pattern, re.I)) for name, pattern in EVENTS.items())
 ADDON_REF = re.compile(r'(?<![\w.])[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_-]+){2,}(?![\w.])')
-INVOKER = re.compile(r'\bcpythoninvoker\(\s*(\d+)\s*,', re.I)
+INVOKER = re.compile(r'\bcpythoninvoker\(\s*(\d+)\s*,\s*([^\r\n]{1,2048}?)\):', re.I)
+ENTRY = re.compile(r'(?:[a-zA-Z0-9_-]+/){0,8}[a-zA-Z0-9_-]+\.py\Z')
+DEADLINE = re.compile(r"\bscript (?:didn't|did not) stop in (\d{1,3}) seconds\b", re.I)
 LOG_LIMIT = 4 * 1024 * 1024
+
+
+def entry_point(source, known_ids):
+    # Attribute only paths rooted within a recognized add-on. Never emit absolute
+    # paths, query strings, media URLs or names from outside the add-on tree.
+    parts = source.replace(chr(92), '/').split('/')
+    for i, part in enumerate(parts[:-1]):
+        if part in known_ids:
+            relative = '/'.join(parts[i + 1:])
+            if ENTRY.fullmatch(relative) and len(relative) <= 120:
+                return {'addon': part, 'entry': relative}
+    return None
 
 
 def summarize_log(raw, known_ids, after_marker=False):
@@ -67,8 +81,16 @@ def summarize_log(raw, known_ids, after_marker=False):
         totals.update(kinds)
         invocation = INVOKER.search(message)
         invoker = invokers.setdefault(invocation[1], len(invokers) + 1) if invocation else None
-        events.append({'invoker': invoker, 'time': match['time'], 'logger_thread': logger,
-                       'events': kinds, 'addons': sorted(set(ADDON_REF.findall(message)) & known_ids)})
+        event = {'invoker': invoker, 'time': match['time'], 'logger_thread': logger,
+                 'events': kinds, 'addons': sorted(set(ADDON_REF.findall(message)) & known_ids)}
+        if invocation:
+            entry = entry_point(invocation[2], known_ids)
+            if entry:
+                event.update(entry)
+            deadline = DEADLINE.search(message, invocation.end())
+            if deadline and 1 <= int(deadline[1]) <= 300:
+                event['deadline_seconds'] = int(deadline[1])
+        events.append(event)
     return {'scope': scope, 'bytes': len(raw), 'tail_limited': len(raw) > LOG_LIMIT,
             'parsed_headers': parsed, 'counts': dict(totals), 'events': events[-400:],
             'events_limited': len(events) > 400}
