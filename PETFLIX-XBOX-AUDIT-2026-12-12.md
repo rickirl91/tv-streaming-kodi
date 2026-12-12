@@ -24,6 +24,17 @@ Upstream Kodi queues native profile loading after authentication and starts tear
 
 Earlier logs documented five-second termination waits, including TMDb Helper. Managed Switch's acknowledgement only established that its monitor cleared flags. The older parser can miss Kodi's explicit “script didn't stop in 5 seconds” diagnostic and conflates a child-thread wait with a termination timeout. The maintenance parser now separates the invoker ID, emitting log thread, abort notification, child wait and actual timeout in its redacted report. This fixes a diagnostic gap. It does not fix or reproduce the underlying handoff by itself. [Kodi Python invoker implementation](https://github.com/xbmc/xbmc/blob/master/xbmc/interfaces/python/PythonInvoker.cpp).
 
+## On-console previous-session evidence
+
+The operator confirmed the Xbox screen froze. Guest Diagnostic 0.1.1 showed an unmarked, untruncated `kodi.old.log` ending at 21:08:51.725, in the same interval as the LAN disconnect. The report counted 7 matches for its combined “Python termination timeout” category across the whole session, 28 directory failures and 9 Python errors. The photographed directory failures recur in bursts roughly ten minutes apart before the switch. Treat them as a separate background symptom until their route and effect are verified.
+
+- 21:08:12 and 21:08:25: informational shutdown-category matches name TMDb Helper. At least the first predates the observed numeric dialog, so it cannot be attributed to post-PIN teardown.
+- 21:08:35: an error names TMDb Helper and a separate informational shutdown-category match lacks add-on attribution.
+- 21:08:40, :45 and :50: unattributed errors recur five seconds apart. A service-stop entry appears at 21:08:50. These timings support investigating sequential Python shutdown waits, but the sanitized 0.1.1 output loses the message and invoker identifiers required to prove that pattern.
+- “Skin load begins” is a broad text match and cannot establish that the skin was rebuilt or reinitialised at each hit. There are no explicit Guest profile references in the older report. That does not determine the PIN or profile result.
+
+Preserve this previous-session log. Inspect the same log with Guest Diagnostic 0.1.2, after verifying the diagnostic add-on checkpoint if an install is needed. The update distinguishes logged worker waits from actual termination deadlines and groups explicit invoker IDs. No additional switch or restart is needed to inspect this file. Even with invoker attribution, a targeted runtime change needs evidence of the work blocking shutdown.
+
 ## Service triage
 
 | Evidence | Interpretation and next check |
