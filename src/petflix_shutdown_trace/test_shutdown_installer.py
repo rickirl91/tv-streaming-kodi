@@ -50,12 +50,12 @@ class InstallerTests(unittest.TestCase):
         initial = self.bytes()
         real_atomic = tx.atomic
         writes = []
-        def flaky(path, data):
+        def flaky(path, data, name):
             if self.addons in path.parents:
                 writes.append(path)
                 if len(writes) == 2:
                     raise OSError('fixture')
-            real_atomic(path, data)
+            real_atomic(path, data, name)
         with patch.object(tx, 'atomic', side_effect=flaky), self.assertRaises(OSError):
             tx.install_or_restore(self.addons, self.checkpoint, self.guard)
         self.assertEqual(self.bytes(), initial)
@@ -72,7 +72,7 @@ class InstallerTests(unittest.TestCase):
     def test_altered_checkpoint_refuses_restore(self):
         tx.install_or_restore(self.addons, self.checkpoint, self.guard)
         name = next(iter(tx.TARGETS))
-        (self.checkpoint / 'original' / name).write_bytes(b'changed')
+        tx.original_backup_path(self.checkpoint, name).write_bytes(b'changed')
         live = self.bytes()
         with self.assertRaisesRegex(ValueError, 'fingerprint'):
             tx.install_or_restore(self.addons, self.checkpoint, self.guard, restore=True)
@@ -94,6 +94,27 @@ class InstallerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'playback'):
             tx.install_or_restore(self.addons, self.checkpoint, stopped)
         self.assertEqual(self.bytes(), old)
+
+    def test_legacy_checkpoint_is_still_supported(self):
+        old = self.bytes()
+        tx.install_or_restore(self.addons, self.checkpoint, self.guard)
+        for name in tx.TARGETS:
+            legacy = self.checkpoint / 'original' / name
+            legacy.parent.mkdir(parents=True, exist_ok=True)
+            tx.short_backup_path(self.checkpoint, name).rename(legacy)
+        tx.install_or_restore(self.addons, self.checkpoint, self.guard, restore=True)
+        self.assertEqual(self.bytes(), old)
+
+    def test_denied_rename_preserves_live_source_and_redacts_os_path(self):
+        old = self.bytes()
+        name = next(iter(tx.TARGETS))
+        with patch.object(tx.os, 'replace', side_effect=PermissionError(13, 'Access denied', '/private/provider')):
+            with self.assertRaisesRegex(ValueError, 'Replace installed file') as caught:
+                tx.install_or_restore(self.addons, self.checkpoint, self.guard)
+        self.assertIn(name, str(caught.exception))
+        self.assertNotIn('/private/provider', str(caught.exception))
+        self.assertEqual(self.bytes(), old)
+        self.assertTrue((self.checkpoint / 'manifest.json').exists())
 
     def test_phase_parser_exports_only_fixed_labels(self):
         prefix = b'2026-12-12 21:08:25.048 T:123 INFO <general>: '

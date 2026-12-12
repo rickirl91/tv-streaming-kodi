@@ -1,4 +1,4 @@
-# PETFLIX Shutdown Trace 0.1.0
+# PETFLIX Shutdown Trace 0.1.1
 
 Review candidate. Fits only the five verified fingerprints from the live Xbox archive of 12 December. The guard checks idle Cricky, native locks and the existing AF3 skin. It does not modify credentials, profiles, add-on enablement, caches, databases, playback, parental controls or the installation index. The only modified live files are the five verified Python sources.
 
@@ -14,4 +14,4 @@ Review candidate. Fits only the five verified fingerprints from the live Xbox ar
 
 In idle Cricky, select **Restore original source files**. The installer checks the on-device checkpoint and all five current hashes before writing. It reads back restored files and reports five originals. Restart Kodi once in Cricky for service code to reload. If a replacement fails during apply or restore, in-process rollback restores the pre-operation bytes where the hashes still match. If it reports incomplete rollback or an interrupted-operation lock, preserve the displayed state and the checkpoint and stop. A single supported reinstall of each original provider may be a separate recovery path only after checking the exact version and all pre-existing patches. Never reset Kodi to recover this diagnostic.
 
-The archived original source is held privately. Only the renderer and expected fingerprints are distributed. Eight local tests against copies from the actual backup passed. Apply, restore, switch timing and confirmed root cause still require Xbox validation. No add-on is disabled and no Python thread is force-stopped by this diagnostic.
+The archived original source is held privately. Only the renderer and expected fingerprints are distributed. Ten local tests against copies from the actual backup passed. Apply, restore, switch timing and confirmed root cause still require Xbox validation. No add-on is disabled and no Python thread is force-stopped by this diagnostic.

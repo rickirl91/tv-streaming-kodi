@@ -7,7 +7,7 @@ import xbmcvfs
 from transaction import FINGERPRINTS, checked_path, checked_state, digest, install_or_restore
 from petflix_log import LOG_LIMIT, summarize_log
 
-TITLE = 'PETFLIX Shutdown Trace 0.1.0'
+TITLE = 'PETFLIX Shutdown Trace 0.1.1'
 ATTEMPT = '[PETFLIX Shutdown Trace] BEGIN native Guest attempt'
 
 
