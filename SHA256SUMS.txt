@@ -266,3 +266,4 @@ db4eb2f442c46f2e89138182ad91752e89025bd66b51bb0f6eaa872310312a39  script.tvstrea
 c8d34d5d02e21b4812ea1f2971e724dd45adaf05891c46b78a90fe53da0a6a0b  script.tvstreaming.managedswitch-0.1.0.zip
 a8fff46723398d495a0c2c3eb7f0a0675019efa0c89b2054ff23e60e5acfcddc  script.tvstreaming.guestdiagnostic-0.1.2.zip
 1445ad14a59eb9a28ab3c338348c1bbab5846a8e098bcb8c559d86549eb20934  script.tvstreaming.shutdowntrace-0.1.0.zip
+82ccfb6f0ef102a6468c986e41e30c9365e986e01c9064429355837bccbc74d3  script.tvstreaming.shutdowntrace-0.1.1.zip
