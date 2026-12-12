@@ -262,3 +262,4 @@ ccd1d6f75567e4380a090d454cba2dfd48030e3c42b5c36b694ce88b337fdf9f  script.tvstrea
 c0c4316230f30e93a0034b83a9fa2497997ef95b4d7d664515200b7f2dd0efc5  script.tvstreaming.guestdiagnostic-0.1.0.zip
 3d48fdc04085549647f6161f45a32cc506ecbb3484ac797b4c6a60840c357fa3  script.tvstreaming.guestdiagnostic-0.1.1.zip
 c468dfaca590d0a61e61f03d0bdb77d4c7d6fcc887e8e4324238d433babed185  script.tvstreaming.generatorperf-0.1.0.zip
+db4eb2f442c46f2e89138182ad91752e89025bd66b51bb0f6eaa872310312a39  script.tvstreaming.switchperf-0.1.0.zip
