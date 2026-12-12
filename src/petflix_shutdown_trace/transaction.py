@@ -114,18 +114,21 @@ def execution_lock(checkpoint):
     with report_fs('Create checkpoint folder'):
         checkpoint.mkdir(mode=0o700, parents=True, exist_ok=True)
     lock = checked_path(checkpoint, 'install.lock')
+    if lock.exists():
+        raise ValueError('An installer operation is active or was interrupted. Keep the existing checkpoint.')
+    with report_fs('Create exclusive transaction lock file'):
+        try:
+            stream = lock.open('xb')
+        except FileExistsError:
+            raise ValueError('An installer operation is active or was interrupted. Keep the existing checkpoint.') from None
     try:
-        with report_fs('Create transaction lock'):
-            if lock.exists():
-                raise ValueError('An installer operation is active or was interrupted. Keep the existing checkpoint.')
-            lock.mkdir()
-    except FileExistsError:
-        raise ValueError('An installer operation is already active or was interrupted. Leave the existing checkpoint in place.') from None
-    try:
-        yield
+        # Keep the handle open while mutating files. Close it before unlinking
+        # on Windows. The same pathname also excludes the older directory lock.
+        with stream:
+            yield
     finally:
-        with report_fs('Release transaction lock'):
-            lock.rmdir()
+        with report_fs('Release transaction lock file'):
+            lock.unlink()
 
 
 def install_or_restore(addons, checkpoint, guard, *, restore=False):

@@ -116,6 +116,36 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(self.bytes(), old)
         self.assertTrue((self.checkpoint / 'manifest.json').exists())
 
+    def test_exclusive_lock_refuses_second_installer(self):
+        with tx.execution_lock(self.checkpoint):
+            self.assertTrue((self.checkpoint / 'install.lock').is_file())
+            with self.assertRaisesRegex(ValueError, 'active or was interrupted'):
+                with tx.execution_lock(self.checkpoint):
+                    self.fail('Duplicate transaction ran')
+        self.assertFalse((self.checkpoint / 'install.lock').exists())
+
+    def test_old_directory_lock_is_respected(self):
+        lock = self.checkpoint / 'install.lock'
+        lock.mkdir(parents=True)
+        old = self.bytes()
+        with self.assertRaisesRegex(ValueError, 'active or was interrupted'):
+            tx.install_or_restore(self.addons, self.checkpoint, self.guard)
+        self.assertEqual(self.bytes(), old)
+        self.assertTrue(lock.is_dir())
+
+    def test_file_lock_permission_failure_happens_before_any_source_write(self):
+        real_open = Path.open
+        def deny_lock(path, *args, **kwargs):
+            if path.name == 'install.lock':
+                raise PermissionError(13, 'Access denied', '/undisclosed/checkpoint')
+            return real_open(path, *args, **kwargs)
+        old = self.bytes()
+        with patch.object(Path, 'open', deny_lock), self.assertRaisesRegex(ValueError, 'Create exclusive transaction lock file') as caught:
+            tx.install_or_restore(self.addons, self.checkpoint, self.guard)
+        self.assertNotIn('/undisclosed', str(caught.exception))
+        self.assertEqual(self.bytes(), old)
+        self.assertFalse((self.checkpoint / 'manifest.json').exists())
+
     def test_phase_parser_exports_only_fixed_labels(self):
         prefix = b'2026-12-12 21:08:25.048 T:123 INFO <general>: '
         log = b'\n'.join(prefix + s for s in (
