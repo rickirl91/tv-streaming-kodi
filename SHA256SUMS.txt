@@ -253,3 +253,4 @@ de78db97be8d87eeae88ef5d63403030615ad5121bb6ec72ec4465c58facc99d  script.tvstrea
 bc5bd0f336f31886d51ff1cbf570e446fa9e7a13208be3184729c068f0cb0684  script.tvstreaming.propertyexpand-0.1.0.zip
 299c5857046be8e6c94190dfff45162156f2b6499fe70928caf3d047c3fe33f7  script.tvstreaming.discovery-0.1.0.zip
 1ce7ef0ca9a69a0ee2156e31555d2021bed06c719f6833b8fcccc9c89a49b609  script.tvstreaming.discovery-0.1.1.zip
+99e0b83c9c020eafc0aa5901ff41ff380fb4883026d4267792bc80cf5d9120b3  script.tvstreaming.discovery-0.1.2.zip
