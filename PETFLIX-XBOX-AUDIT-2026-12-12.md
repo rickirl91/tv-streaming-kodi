@@ -1,0 +1,44 @@
+# PETFLIX Xbox audit · 12 December 2026
+
+**Deployment gate: HOLD for stability changes.** Native Guest navigation was observed through dialog close and LAN loss. The actual stopping worker and completion of the destination profile remain unverified. No add-on, setting, lock, profile, cache or database was changed by the audit.
+
+## Verified baseline
+
+- Authenticated Kodi JSON-RPC responded with `pong`. All six expected native profiles were returned. The audit started in Cricky, with no active player.
+- AF3 3.7.3, Skin Variables 2.3.20, TMDb Helper 6.22.8, Generator Performance 0.1.0, Catalogue Engine 0.2.0, Automatic Catalogue 0.1.0, Curated 0.5.39~rc1, Next Episode 0.2.6. Source reviewed on GitHub starts from `4dc4325`. Installed version labels cannot verify any installed file's hash.
+- Kodi returned 250 installed add-on records and 17 entries in its service-type query. 13 entries were enabled in Cricky. The RPC report includes dependency records. A service declaration and enabled flag do not establish the running worker set.
+- Across the 52 sampled baseline observations, Kodi reported 1,925–1,983 MB free, 1,344–1,402 MB used and 6–21% CPU. Four sequential RPC reads took 25–327 ms per sample. The starting window was a text viewer, so these are responsiveness readings, not Home or playback benchmarks.
+- Ordinary authenticated RPC worked. HTTP 401 on both allowed session log downloads prevented validation of the actual native teardown sequence, network timeouts, database locks and repeated skin loads. The existing on-console Guest Diagnostic remains the lowest-friction log fallback.
+
+## Native transition evidence (UTC)
+
+| Time | Observation |
+|---|---|
+| 21:08:17–21:08:23 | Numeric dialog reported by Kodi. Cricky still active and TMDb Helper monitor flag set. |
+| 21:08:26–21:08:29 | Numeric dialog gone. Native Profiles window visible in the last two successful queries. Cricky still active, TMDb Helper monitor flag set. |
+| 21:08:38 | First timeout completed, after a request began approximately 3 seconds after the last good sample. |
+| 21:08:51 | One connection closed without a response, with continued timeouts afterwards. |
+
+Upstream Kodi queues native profile loading after authentication and starts teardown by stopping service add-ons before it stops network services. A sustained RPC interruption is consistent with entering teardown, but does not independently prove whether the Guest PIN was accepted, which service stopped or whether Guest loaded with HTTP unavailable. The settled destination was never returned during the observed interruption. Report the physical result and compare a marked previous-session log with a successful transition. [Kodi window IDs](https://github.com/xbmc/xbmc/blob/master/xbmc/guilib/WindowIDs.h), [native PIN gate](https://github.com/xbmc/xbmc/blob/master/xbmc/interfaces/builtins/ProfileBuiltins.cpp), [native profile lifecycle](https://github.com/xbmc/xbmc/blob/master/xbmc/profiles/ProfileManager.cpp).
+
+Earlier logs documented five-second termination waits, including TMDb Helper. Managed Switch's acknowledgement only established that its monitor cleared flags. The older parser can miss Kodi's explicit “script didn't stop in 5 seconds” diagnostic and conflates a child-thread wait with a termination timeout. The maintenance parser now separates the invoker ID, emitting log thread, abort notification, child wait and actual timeout in its redacted report. This fixes a diagnostic gap. It does not fix or reproduce the underlying handoff by itself. [Kodi Python invoker implementation](https://github.com/xbmc/xbmc/blob/master/xbmc/interfaces/python/PythonInvoker.cpp).
+
+## Service triage
+
+| Evidence | Interpretation and next check |
+|---|---|
+| TMDb Helper enabled, monitor flag set before loss | First candidate for matching a service/invoker ID to the prior termination waits. Separate the Python entry point, child waits, artwork/detail jobs and already in-flight network I/O. |
+| Curated watchdog enabled | Release source starts a watchdog and subordinate thread. Remote catalogue work is gated to Ross. Preserve both safety enforcement and the existing profile policy. Recheck waits only if its invoker appears in a matching failing trace. |
+| Automatic Catalogue and Catalogue Engine enabled | Released code has abort-aware idle waits and conditional public metadata work. Enabled status cannot establish that either was refreshing during the attempt. Compare saved status and timing while idle before investigating overlapping requests. |
+| Next Episode and Guest Progress enabled | Released code has abort-aware monitor loops. Next Episode can start a catalogue worker during playback; Guest Progress gates its state by profile. Verify current Guest tracking route before any change. Up Next and the separate Local Progress service were disabled in the live inventory. |
+| Remaining enabled entries | Trakt, YouTube, the two Embuary entries, version check and installed provider services. Attribute actual starts/stops before treating any as redundant. |
+
+No repeatable link has been established to in-flight metadata, artwork downloads, SQLite locks, or service duplication. The 30–60 s successful switch timings and approximately 10 s cold / 1 s warm Reality timings are historical estimates. No new before/after speedup was measured. Preserve the accepted generator, preview counts, full walls, native PINs, child settings and all catalogue update restrictions.
+
+## Backup and validation
+
+The available 30 November backup is historical and predates the live build. A read-only archive summary found 73 versioned add-on manifests and 12 service declarations. SQLite integrity passed for all 16 top-level Kodi databases in the Cricky/master and Guest scopes. The distinct archived thumbnail scopes contained roughly 390 MiB (Cricky/master) and 31 MiB (Guest). This does not establish current SQLite locking, current cache usage/efficiency or recovery. No new recovery point was needed for this read-only session, and no existing backup was modified. Do not apply a shared-file or lifecycle patch without a new verified affected-file checkpoint and a practical rollback.
+
+The new maintenance-focused local tests pass. Compared with the same checkout and normalized temporary directory, broader discovery shows 31 existing baseline errors, including archived installer fixtures and unrelated tests. This is not a clean full regression result. Live authenticated access, profile enumeration, inventory and the single switch trace are verified. Correct/cancelled/rejected native authentication outcomes, destination Home, restart, playback, resume, separate Trakt activity, parental restriction attempts, later hub performance and automatic catalogue expansion have not passed acceptance.
+
+Continue from [PETFLIX-MAINTENANCE.md](PETFLIX-MAINTENANCE.md). Start with the live Guest outcome and the redacted previous-session log. Only after a confirmed failing or successful comparison should a runtime fix, skin migration, cold-load change or further catalogue rollout be considered.
