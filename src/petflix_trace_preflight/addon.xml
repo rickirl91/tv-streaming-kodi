@@ -1,0 +1,5 @@
+<addon id="script.tvstreaming.tracepreflight" name="PETFLIX Trace Preflight" version="0.1.0" provider-name="PETFLIX">
+ <requires><import addon="xbmc.python" version="3.0.0"/></requires>
+ <extension point="xbmc.python.script" library="default.py"><provides>executable</provides></extension>
+ <extension point="xbmc.addon.metadata"><summary lang="en_GB">Private shutdown trace checkpoint and workspace preflight</summary><description lang="en_GB">Verifies five reviewed source fingerprints and rehearses file operations on isolated copies only. Never patches or stops a service.</description><platform>all</platform><license>GPL-3.0-or-later</license></extension>
+</addon>
