@@ -21,7 +21,14 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/embuary-review"
           cd "$RUNNER_TEMP/embuary-review"
-          curl -fsSL --max-time 60 'https://mirrors.mit.edu/kodi/addons/omega/script.embuary.helper/script.embuary.helper-2.0.8.zip' -o original.zip
+          verified=0
+          for base in 'https://mirror.umd.edu/xbmc/addons/omega' 'https://mirrors.kodi.tv/addons/omega' 'https://mirrors.aliyun.com/osmc/osmc/download/kodi/addons/omega' 'https://mirrors.mit.edu/kodi/addons/omega'; do
+            if curl -fsSL --connect-timeout 8 --max-time 18 "$base/script.embuary.helper/script.embuary.helper-2.0.8.zip" -o original.zip && echo 'a4e542ce0c5e1d032fd9d195512d43b034218381b42bb41b9e49f3397ea32aa4  original.zip' | sha256sum -c; then
+              verified=1
+              break
+            fi
+          done
+          test "$verified" = 1
           echo 'a4e542ce0c5e1d032fd9d195512d43b034218381b42bb41b9e49f3397ea32aa4  original.zip' | sha256sum -c
           for name in build_embuary_public.py petflix_shutdown_trace.py; do
             curl -fsSL --max-time 60 "https://raw.githubusercontent.com/rickirl91/tv-streaming-kodi/bd6c73940d6d865bb32e7f2b47a476362fb5d702/src/petflix_shutdown_trace/$name" -o "$name"
