@@ -16,6 +16,9 @@ The inventory includes installed versions, enabled flags, dependencies and the s
 
 Only fixed Kodi RPC methods and the exact two Kodi session logs are accepted. The tool requests logs before and after the watch, when available. It keeps only event categories, timestamps, pseudonymous **logging** threads and known add-on IDs. The thread number in the JSON is local to that log and does not identify a Python invoker. Raw text, source URLs, media titles, PINs and account data are excluded. Review results before sharing. Upload only the redacted report to ChatGPT, keeping private backups, raw Kodi logs and account material local.
 
+
+Each run prints the absolute report path before authentication, writes and synchronizes every redacted JSONL record as it arrives, and labels live provenance, request start, loss, recovery and stop reason. Use ordinary ASCII double hyphens in Terminal, for example `--seconds 360 --interval 3`. Leave Terminal open until **Watch active** before touching the Xbox. Ctrl-C records the operator stop and preserves all completed observations, including a failed authentication or connection sample. For an interrupted watch, use the on-console log inspector instead of relying on post-watch fetches. The latest missing watch report cannot be reconstructed from console screenshots.
+
 ## Capture the Guest failure
 
 1. Start from idle Cricky Home, stop any playback or active library scan, and leave the installed patches, refresh settings and caches as they are. Run the watch command. Wait for **Watch active**.

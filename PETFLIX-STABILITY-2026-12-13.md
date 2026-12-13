@@ -1,0 +1,23 @@
+# PETFLIX stability continuation · 13 December 2026
+
+Guest stability remains HOLD. Continue from development baseline `38c119682dfa03fc484da87e918f5e36880f94f2` and distribution baseline `2b7e48ae8174ae703bcebca60ea32b5628fed402`. Both branch heads matched at the start of this run. The older working checkout was left intact. The published Trace Preflight 0.1.0 download matched SHA-256 `74c65e8e4ec072dede2fe138cc9b926e67a6062b9d2d53938c9d1895e68450f3`.
+
+## Accepted Automatic Catalogue trial
+
+Retain Automatic Catalogue 0.1.1~rc1. Prior supervised validation preserved consent, counters and discovery progress, exercised quota rollover, and observed discovery records rise from 193 to 254. In one native switch the interval from its abort request to the next service event was 78 ms, versus the previous 5,015 ms timeout comparison. These observations do not establish that every worker always exits promptly. Guest still froze. The attempt had no saved LAN watch report.
+
+The private 12 December 23:26 export contains 35,037 files and one generic userdata traversal issue. All five provider source fingerprints for the trace map independently match the archive. Prior review verified the four Automatic Catalogue originals and scheduler database for targeted rollback. None of these checks establishes full-device recovery.
+
+## Trace and monitor changes
+
+The old trace installer variants failed at their transaction-lock location before writing provider files. Do not retry their checkpoint route. The published standalone preflight runs independently under `special://home/pftrace/` and only rehearses private checkpoint I/O. Its actual permission and persistence observations belong to the Xbox operator result. Local preflight tests passed 10/10.
+
+The offline 0.1.3 installer strictly consumes a complete preflight receipt and all five verified originals in that exact workspace. It does not create, migrate or overwrite the checkpoint. It rejects the legacy installer lock, locks the short workspace exclusively and refuses unknown live hashes. With five original hashes, apply first rehearses the atomic original-byte replacement at each actual target and reads it back. The rehearsal can change file modification timestamps. It changes no provider content and will hold at any failure before it writes a trace. If a later trace write fails, it attempts to restore the prior verified bytes and keeps the lock if rollback is incomplete. Do not remove stale or interrupted-operation locks. Fifteen local installer tests passed against copies matching the exact Xbox files. The ZIP compiled and passed CRC and SHA-256 checks. No new trace release or phase-tested device transition is claimed.
+
+The Terminal toolkit now prints an absolute path, flushes and synchronizes each JSONL record, labels live provenance and request-start timing, marks connection loss/recovery, and records the reason when stopped. Ctrl-C leaves the existing report and avoids extra fetches while exiting a watch. Ten focused toolkit tests passed, including a simulated timeout and interruption. Earlier LAN reports remain private and unchanged. Kodi log downloads returned 401 in the earlier runs, so keep the redacted on-console fallback.
+
+## Continue safely
+
+Do not attempt another Guest transition until a supervised trace or a new evidentiary reason is ready. A preflight PASS only proves its private workspace. Verify persistence after a normal Cricky relaunch, then review the actual-target same-byte restore gate and validate live rollback against the pinned versions before the instrumented transition. Do not reapply a denied source replacement through an alternate path. If native Kodi installation packages become the supported option, verify the exact package bytes, dependencies, licenses, and existing on-device patches for all affected add-ons before proceeding.
+
+The repeated deadlines for TMDb Movies, YouTube and Embuary Helper are known. TMDb Helper exceeded its deadline in the first attributed run. A later fourth service timeout remains unidentified. The previous timing evidence cannot attribute a blocking call. Inspect the eventual trace for each phase begin/return, worker waits and deadlines. Compare the last available native Profiles sample, disconnect and reconnection with physical usable Home and the redacted session log. A disconnected LAN or service timeout alone cannot distinguish destination startup failure from native teardown. Leave native profile authentication, the watchdog and all viewing data intact. Continue other performance changes only after validating the switching baseline.

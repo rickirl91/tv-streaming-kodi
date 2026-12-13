@@ -7,7 +7,7 @@ import xbmcvfs
 from transaction import FINGERPRINTS, checked_path, checked_state, digest, install_or_restore
 from petflix_log import LOG_LIMIT, summarize_log
 
-TITLE = 'PETFLIX Shutdown Trace 0.1.2'
+TITLE = 'PETFLIX Shutdown Trace 0.1.3'
 ATTEMPT = '[PETFLIX Shutdown Trace] BEGIN native Guest attempt'
 
 
@@ -25,12 +25,20 @@ def guard():
 
 
 def roots():
-    addons = Path(xbmcvfs.translatePath('special://home/addons/')).resolve()
+    home = Path(xbmcvfs.translatePath('special://home/')).resolve()
+    addons = checked_path(home, 'addons')
+    if addons.resolve() != Path(xbmcvfs.translatePath('special://home/addons/')).resolve():
+        raise ValueError('Unexpected provider add-on root')
     data = Path(xbmcvfs.translatePath('special://profile/')).resolve()
-    return addons, checked_path(data, 'addon_data/script.tvstreaming.shutdowntrace/checkpoint-010')
+    legacy_lock = checked_path(data, 'addon_data/script.tvstreaming.shutdowntrace/checkpoint-010/install.lock')
+    if legacy_lock.exists():
+        raise ValueError('Previous trace lock present. Preserve it and stop.')
+    return addons, checked_path(home, 'pftrace')
 
 
 def status(addons, checkpoint):
+    if checked_path(checkpoint, 'install.lock').exists():
+        raise ValueError('An installer operation is active or was interrupted. Preserve the checkpoint.')
     _, live, _, _ = checked_state(addons, checkpoint)
     originals = sum(digest(data) == FINGERPRINTS[name]['original'] for name, data in live.items())
     # If applied, checked_state requires a valid original checkpoint.
@@ -88,7 +96,7 @@ def main():
         if choice == 0:
             dialog.ok(TITLE, status(addons, checkpoint))
         elif choice in (1, 5):
-            description = 'Restore the five checkpointed original files?' if choice == 5 else 'Checkpoint five known source files and add temporary phase markers?'
+            description = 'Restore the five checkpointed original files?' if choice == 5 else 'Verify the existing short checkpoint, rehearse restoring all five original sources, and apply temporary phase markers?'
             if dialog.yesno(TITLE, description):
                 changed = install_or_restore(addons, checkpoint, guard, restore=choice == 5)
                 dialog.ok(TITLE, status(addons, checkpoint) + (' Restart Kodi in Cricky to load the verified files.' if changed else ' No file changes.'))

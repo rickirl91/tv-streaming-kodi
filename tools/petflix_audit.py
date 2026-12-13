@@ -149,23 +149,30 @@ def main():
         parser.error('Use a foreground Terminal or --mac-dialog')
     os.umask(0o077)
     args.output.mkdir(mode=0o700, parents=True, exist_ok=True)
-    out = args.output / ('petflix-' + stamp().replace(':', '-') + '.jsonl')
+    out = args.output.resolve() / ('petflix-' + stamp().replace(':', '-') + '.jsonl')
     origin_time = time.monotonic()
     with out.open('x', encoding='utf-8') as file:
         def emit(event, data):
             file.write(json.dumps({'time': stamp(), 'elapsed_s': round(time.monotonic() - origin_time, 3), 'event': event, 'data': data}) + '\n')
             file.flush()
+            os.fsync(file.fileno())
+
         def emit_sample():
+            started = round(time.monotonic() - origin_time, 3)
             try:
-                emit('sample', sample(client, args.container))
-                return None
+                result = sample(client, args.container)
+                emit('sample', dict(result, request_started_elapsed_s=started))
+                return True, None
             except (OSError, ValueError) as exc:
                 status = getattr(exc, 'code', None)
-                emit('connection_failure', {'error_type': type(exc).__name__, 'http_status': status})
-                return status
+                emit('connection_failure', {'error_type': type(exc).__name__, 'http_status': status,
+                                            'request_started_elapsed_s': started})
+                return False, status
 
         print('Redacted report:', out, flush=True)
         client = None
+        emit('run_started', {'source': 'live_lan', 'mode': args.mode,
+                             'seconds': args.seconds if args.mode == 'watch' else None})
         try:
             client = Client(password_prompt(args.address) if args.mac_dialog else getpass.getpass('Kodi HTTP password: '), endpoint)
             if rpc(client, 'JSONRPC.Ping') != ('pong', None):
@@ -185,16 +192,30 @@ def main():
             if args.mode == 'watch':
                 print('Watch active. Use the native Xbox PIN dialog. Do not enter a PIN in Terminal.', flush=True)
                 finish = time.monotonic() + args.seconds
+                reason = 'time_elapsed'
+                available = True
                 try:
                     while time.monotonic() < finish:
-                        if emit_sample() in (401, 403):
+                        ok, status = emit_sample()
+                        if ok != available:
+                            emit('connection_restored' if ok else 'connection_lost', True)
+                            available = ok
+                        if status in (401, 403):
+                            reason = 'authorization_lost'
                             break
-                        time.sleep(args.interval)
+                        time.sleep(max(0, min(args.interval, finish - time.monotonic())))
                 except KeyboardInterrupt:
-                    pass
-                emit('logs_after', session_logs(client, known_ids))
-                emit_sample()  # A connection may return during the post-watch log check.
+                    reason = 'operator_interrupted'
+                emit('watch_ended', {'reason': reason, 'last_sample_reachable': available})
+                if reason == 'time_elapsed':
+                    emit('logs_after', session_logs(client, known_ids))
+                    emit_sample()  # A connection may return during the post-watch log check.
+                else:
+                    emit('logs_after_skipped', {'reason': reason})
             emit('finished', True)
+        except KeyboardInterrupt:
+            emit('stopped', {'error_type': 'KeyboardInterrupt', 'http_status': None})
+            return 130
         except (OSError, ValueError, RuntimeError) as exc:
             emit('stopped', {'error_type': type(exc).__name__, 'http_status': getattr(exc, 'code', None)})
             print('Audit stopped. See the redacted report for status.', file=sys.stderr)

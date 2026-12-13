@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import shutil
@@ -21,6 +22,11 @@ class InstallerTests(unittest.TestCase):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(Path(os.environ['PETFLIX_ORIGINALS']) / name, dest)
 
+        self.checkpoint.mkdir()
+        (self.checkpoint / 'manifest.json').write_text(json.dumps(tx.PREFLIGHT_RECEIPT))
+        for i, raw in enumerate(self.bytes().values()):
+            (self.checkpoint / ('o' + str(i))).write_bytes(raw)
+
     def guard(self):
         return None
 
@@ -43,7 +49,7 @@ class InstallerTests(unittest.TestCase):
         old = self.bytes()
         with self.assertRaisesRegex(ValueError, 'fingerprint'):
             tx.install_or_restore(self.addons, self.checkpoint, self.guard)
-        self.assertFalse((self.checkpoint / 'manifest.json').exists())
+        self.assertTrue((self.checkpoint / 'manifest.json').is_file())
         self.assertEqual(self.bytes(), old)
 
     def test_partial_live_failure_rolls_back(self):
@@ -53,7 +59,7 @@ class InstallerTests(unittest.TestCase):
         def flaky(path, data, name):
             if self.addons in path.parents:
                 writes.append(path)
-                if len(writes) == 2:
+                if len(writes) == 7:
                     raise OSError('fixture')
             real_atomic(path, data, name)
         with patch.object(tx, 'atomic', side_effect=flaky), self.assertRaises(OSError):
@@ -72,7 +78,7 @@ class InstallerTests(unittest.TestCase):
     def test_altered_checkpoint_refuses_restore(self):
         tx.install_or_restore(self.addons, self.checkpoint, self.guard)
         name = next(iter(tx.TARGETS))
-        tx.original_backup_path(self.checkpoint, name).write_bytes(b'changed')
+        (self.checkpoint / 'o0').write_bytes(b'changed')
         live = self.bytes()
         with self.assertRaisesRegex(ValueError, 'fingerprint'):
             tx.install_or_restore(self.addons, self.checkpoint, self.guard, restore=True)
@@ -95,15 +101,34 @@ class InstallerTests(unittest.TestCase):
             tx.install_or_restore(self.addons, self.checkpoint, stopped)
         self.assertEqual(self.bytes(), old)
 
-    def test_legacy_checkpoint_is_still_supported(self):
+    def test_missing_preflight_prevents_write(self):
         old = self.bytes()
-        tx.install_or_restore(self.addons, self.checkpoint, self.guard)
-        for name in tx.TARGETS:
-            legacy = self.checkpoint / 'original' / name
-            legacy.parent.mkdir(parents=True, exist_ok=True)
-            tx.short_backup_path(self.checkpoint, name).rename(legacy)
-        tx.install_or_restore(self.addons, self.checkpoint, self.guard, restore=True)
+        missing = self.checkpoint.with_name('invalid')
+        with self.assertRaisesRegex(ValueError, 'Workspace Preflight'):
+            tx.install_or_restore(self.addons, missing, self.guard)
+        self.assertFalse(missing.exists())
         self.assertEqual(self.bytes(), old)
+
+    def test_checkpoint_remains_immutable_on_apply_and_restore(self):
+        files = {path.name: path.read_bytes() for path in self.checkpoint.iterdir()}
+        tx.install_or_restore(self.addons, self.checkpoint, self.guard)
+        tx.install_or_restore(self.addons, self.checkpoint, self.guard, restore=True)
+        self.assertEqual(files, {path.name: path.read_bytes() for path in self.checkpoint.iterdir()})
+
+    def test_partial_rollback_failure_retains_lock(self):
+        real_atomic = tx.atomic
+        n = 0
+
+        def flaky(path, data, name):
+            nonlocal n
+            n += 1
+            if n in (7, 8):
+                raise OSError('fixture')
+            real_atomic(path, data, name)
+
+        with patch.object(tx, 'atomic', side_effect=flaky), self.assertRaises(tx.IncompleteRollback):
+            tx.install_or_restore(self.addons, self.checkpoint, self.guard)
+        self.assertTrue((self.checkpoint / 'install.lock').is_file())
 
     def test_denied_rename_preserves_live_source_and_redacts_os_path(self):
         old = self.bytes()
@@ -126,7 +151,7 @@ class InstallerTests(unittest.TestCase):
 
     def test_old_directory_lock_is_respected(self):
         lock = self.checkpoint / 'install.lock'
-        lock.mkdir(parents=True)
+        lock.mkdir()
         old = self.bytes()
         with self.assertRaisesRegex(ValueError, 'active or was interrupted'):
             tx.install_or_restore(self.addons, self.checkpoint, self.guard)
@@ -144,7 +169,7 @@ class InstallerTests(unittest.TestCase):
             tx.install_or_restore(self.addons, self.checkpoint, self.guard)
         self.assertNotIn('/undisclosed', str(caught.exception))
         self.assertEqual(self.bytes(), old)
-        self.assertFalse((self.checkpoint / 'manifest.json').exists())
+        self.assertTrue((self.checkpoint / 'manifest.json').is_file())
 
     def test_phase_parser_exports_only_fixed_labels(self):
         prefix = b'2026-12-12 21:08:25.048 T:123 INFO <general>: '

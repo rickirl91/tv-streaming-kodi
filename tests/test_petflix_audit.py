@@ -11,6 +11,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import petflix_audit
 from petflix_audit import inventory, sample, session_logs, summarize_log
 from petflix_checkpoint import inspect_archive
 from petflix_kodi_lan import Client, lan_endpoint
@@ -46,6 +47,39 @@ class Fixture:
         self.downloads.append(url)
         return b'2026-12-12 21:00:00.001 T:14 (component: Python)   error <general>: test'
 
+
+
+class WatchReportTests(unittest.TestCase):
+    def test_watch_preserves_failed_request_and_interrupt_in_named_report(self):
+        class FakeClient:
+            authorization = 'redacted fixture'
+
+            def call(self, method, params=None):
+                return {'result': 'pong' if method == 'JSONRPC.Ping' else {}}
+
+        with tempfile.TemporaryDirectory() as output:
+            argv = ['petflix_audit.py', 'watch', '--mac-dialog', '--output', output]
+            with patch.object(sys, 'argv', argv), \
+                 patch.object(petflix_audit, 'Client', return_value=FakeClient()), \
+                 patch.object(petflix_audit, 'password_prompt', return_value='never export'), \
+                 patch.object(petflix_audit, 'sample', side_effect=[{}, TimeoutError('do not export'), KeyboardInterrupt]), \
+                 patch.object(petflix_audit, 'session_logs', return_value={}) as logs, \
+                 patch.object(petflix_audit.time, 'sleep'), \
+                 patch('sys.stdout', new_callable=io.StringIO) as stdout:
+                self.assertEqual(petflix_audit.main(), 0)
+            report = next(Path(output).glob('petflix-*.jsonl'))
+            self.assertIn(str(report.resolve()), stdout.getvalue())
+            raw = report.read_text()
+            self.assertNotIn('never export', raw)
+            self.assertNotIn('do not export', raw)
+            events = {item['event']: item['data'] for item in map(json.loads, raw.splitlines())}
+            self.assertEqual(events['run_started']['source'], 'live_lan')
+            self.assertEqual(events['connection_failure']['error_type'], 'TimeoutError')
+            self.assertIn('request_started_elapsed_s', events['connection_failure'])
+            self.assertTrue(events['connection_lost'])
+            self.assertEqual(events['watch_ended'], {'reason': 'operator_interrupted', 'last_sample_reachable': False})
+            self.assertTrue(events['finished'])
+            logs.assert_called_once()
 
 class PETFLIXTests(unittest.TestCase):
     def test_inventory_keeps_only_documented_fields(self):
