@@ -1,0 +1,5 @@
+# PETFLIX Trace Preflight 0.1.0 manual review
+
+Guest switching remains HOLD. No automatic update changes. This standalone manual add-on writes only a new private checkpoint and dummy file rehearsal under special://home/pftrace/. It never writes to provider sources, changes access controls or retries the denied trace location. No new service. Ten local synthetic tests passed; on-device permission, persistence and live provider rollback are not verified. Source and full review: https://github.com/rickirl91/tv-streaming-kodi/tree/38c119682dfa03fc484da87e918f5e36880f94f2/src/petflix_trace_preflight
+
+Install from ZIP in idle Cricky and open PETFLIX Trace Preflight. Choose Prepare isolated checkpoint (no service changes) once, confirm, send the result. If HOLD preserve workspace and stop; do not retry. If PASS keep the checkpoint. Do not restart or switch profiles for this test. Original shutdown trace 0.1.2 and Automatic Catalogue 0.1.1~rc1 remain unchanged. No live trace or runtime fix authorised. Exact ZIP 3821 bytes, SHA-256 74c65e8e4ec072dede2fe138cc9b926e67a6062b9d2d53938c9d1895e68450f3.
