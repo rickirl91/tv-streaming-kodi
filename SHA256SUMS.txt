@@ -274,3 +274,4 @@ e9791f3327d05aa595c807eb2286e580423abb23b92b0565595d95ecea924d27  script.tvstrea
 0d75fd836537cb1d2750b6e9caae96dac64060b771117e8f1205f25c18efd333  script.tvstreaming.recommendationprobe-0.1.0.zip
 68f85f20af7f07e07be51252aaa8dc85cf2b9d94f2ac8f2e20026ad39d32e296  plugin.video.tvstreaming.recommendations-0.1.0.zip
 df2ffff404116de1a8b5c2676939fd7be13735c4ede5186276181f98e8d61dea  script.tvstreaming.configsync-0.1.0.zip
+560f39aad35787b222616f6cdf211efc9c70f788d07c756f4ba820585ef3adaf  script.tvstreaming.configsync-0.1.1.zip
