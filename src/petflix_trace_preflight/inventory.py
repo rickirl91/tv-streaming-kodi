@@ -30,3 +30,20 @@ def inspect(home, guard):
             lines.append('UNREADABLE: ' + type(exc).__name__)
     guard()
     return '\n'.join(lines)
+
+def verify_rollback(home, guard):
+    """Verify isolated originals against pinned hashes, without writes."""
+    import json
+    guard()
+    work = cp.safe(home, cp.WORKSPACE)
+    cp.require(work.is_dir(), 'No isolated checkpoint workspace')
+    cp.require(not cp.safe(work, 'install.lock').exists(), 'Transaction lock present')
+    cp.require(json.loads(cp.safe(work, 'manifest.json').read_bytes()) == cp.RECEIPT, 'Receipt differs')
+    root = cp.safe(home, 'addons')
+    for index, (name, expected) in enumerate(cp.TARGETS.items()):
+        guard()
+        cp.require(cp.sha(cp.safe(work, 'o'+str(index)).read_bytes()) == expected, f'Rollback original {index+1} differs')
+        live = cp.sha(cp.safe(root, name).read_bytes())
+        cp.require(live in (expected, TRACES[name]), f'Live fingerprint {index+1} unknown')
+    guard()
+    return 'PASS: five checkpoint originals and receipt match pinned hashes. Live files are recognised. No writes performed. Restore permissions and runtime trace activity remain unverified.'
