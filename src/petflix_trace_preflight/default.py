@@ -5,7 +5,7 @@ import xbmcvfs
 import checkpoint as cp
 import inventory
 
-TITLE = 'PETFLIX Trace Preflight 0.1.1'
+TITLE = 'PETFLIX Trace Preflight 0.1.2'
 
 
 def guard():
@@ -21,7 +21,7 @@ def main():
         guard()
         home = Path(xbmcvfs.translatePath('special://home/')).resolve()
         cp.require(cp.safe(home, 'addons').resolve() == Path(xbmcvfs.translatePath('special://home/addons/')).resolve(), 'Unexpected add-on root')
-        choice = d.select(TITLE, ['Prepare isolated checkpoint (no service changes)', 'Verify existing checkpoint (read only)', 'Inspect all source fingerprints (read only)'])
+        choice = d.select(TITLE, ['Prepare isolated checkpoint (no service changes)', 'Verify existing checkpoint (read only)', 'Inspect all source fingerprints (read only)', 'Verify rollback originals (read only)'])
         if choice == 0:
             if not d.yesno(TITLE, 'Create one private checkpoint in Kodi application home? No service source will be changed. Do not retry on HOLD.'):
                 return
@@ -30,6 +30,9 @@ def main():
             count = cp.verify(home, guard)
         elif choice == 2:
             d.textviewer(TITLE, inventory.inspect(home, guard))
+            return
+        elif choice == 3:
+            d.textviewer(TITLE, inventory.verify_rollback(home, guard))
             return
         else:
             return
