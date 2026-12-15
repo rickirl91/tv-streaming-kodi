@@ -276,3 +276,4 @@ e9791f3327d05aa595c807eb2286e580423abb23b92b0565595d95ecea924d27  script.tvstrea
 df2ffff404116de1a8b5c2676939fd7be13735c4ede5186276181f98e8d61dea  script.tvstreaming.configsync-0.1.0.zip
 560f39aad35787b222616f6cdf211efc9c70f788d07c756f4ba820585ef3adaf  script.tvstreaming.configsync-0.1.1.zip
 aab4b1df4b178596c90b6b3e7e6d6b0d80e3ace0a5453e240026ff6a07973cfd  script.tvstreaming.parentfolder-0.1.0.zip
+b67f49bb0ecaf62154442e12b0db70b726c70102d748a06b165d86c480a52885  script.tvstreaming.configaudit-0.1.0.zip
