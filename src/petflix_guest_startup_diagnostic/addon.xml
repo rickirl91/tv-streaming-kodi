@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="script.tvstreaming.guestdiagnostic" name="PETFLIX Guest Diagnostic" version="0.1.3" provider-name="TV Streaming">
+  <requires><import addon="xbmc.python" version="3.0.0"/></requires>
+  <extension point="xbmc.python.script" library="default.py"/>
+  <extension point="xbmc.addon.metadata"><summary lang="en_GB">Read-only Guest startup and profile transition log inspection</summary><description lang="en_GB">Local categorized log report and optional private JSON export. No raw logs, credentials or network access.</description><platform>all</platform><license>GPL-3.0-or-later</license></extension>
+</addon>
