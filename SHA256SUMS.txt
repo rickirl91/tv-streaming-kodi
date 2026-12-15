@@ -279,3 +279,4 @@ aab4b1df4b178596c90b6b3e7e6d6b0d80e3ace0a5453e240026ff6a07973cfd  script.tvstrea
 b67f49bb0ecaf62154442e12b0db70b726c70102d748a06b165d86c480a52885  script.tvstreaming.configaudit-0.1.0.zip
 9ce966693310c29f5d8c02f58c31f6df14ea8afa3d63bab25a80853ee63ef856  script.tvstreaming.configaudit-0.1.1.zip
 8cdad04257ab35568d677de22bdd56904b615e517a39b544b8e68435c8e2098c  script.tvstreaming.configmanager-0.1.0.zip
+67a186d3f3407cd00815d55eb238e2460d18d17060f78b73600a4fbf61cea5b4  script.tvstreaming.configmanager-0.1.1.zip
