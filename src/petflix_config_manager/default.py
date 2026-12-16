@@ -142,7 +142,7 @@ def main():
         def rpc(method,params):
             check();r=json.loads(xbmc.executeJSONRPC(json.dumps({'jsonrpc':'2.0','id':1,'method':method,'params':params})));return r.get('result',{})
         check()
-        mode = d.select(TITLE, ['Targeted comparison / repair preview', 'Restore previous manager repair', 'Power menu comparison (read only)', 'Exit'])
+        mode = d.select(TITLE, ['Targeted comparison / repair preview', 'Restore previous manager repair', 'Power menu comparison (read only)', 'Power menu repair / restore', 'Exit'])
         if mode == 2:
             import power_route
             lines = ['Saved shortcut comparison only; generated actions not verified.']
@@ -156,7 +156,42 @@ def main():
                     except Exception:
                         status = 'Unavailable'
                     lines.append(name + ' / ' + menu + ': ' + status)
-            d.textviewer(TITLE, '\\n'.join(lines))
+            d.textviewer(TITLE, '\n'.join(lines))
+            return
+        if mode == 3:
+            import power_route
+            need(xbmc.getSkinDir() == 'skin.arctic.fuse.3' and xbmcaddon.Addon('skin.arctic.fuse.3').getAddonInfo('version') == '3.7.3', 'Reviewed AF3 required')
+            need(xbmcaddon.Addon('script.skinvariables').getAddonInfo('version') == '2.3.20', 'Reviewed Skin Variables required')
+            need(xbmcaddon.Addon('script.tvstreaming.switchselector').getAddonInfo('version') == '0.1.5', 'Reviewed selector required')
+            names = ('Ricky', 'Christine', 'Guest')
+            i = d.select(TITLE, list(names) + ['Exit'])
+            if i < 0 or i >= len(names):return
+            name = names[i]
+            root = ps[name]
+            path = safe(root, root/'addon_data/script.skinvariables/nodes/skin.arctic.fuse.3/skinvariables-shortcut-powermenu.json')
+            checkpoint = safe(master, master/'addon_data/script.tvstreaming.configmanager'/('power-'+name+'.json'))
+            check()
+            live = read(path, 2097152)
+            if checkpoint.exists():
+                old = read(checkpoint, 2097152)
+                _, proposed = power_route.plan(old, name)
+                desired = power_route.restore(live, old, proposed, name)
+                if not d.yesno(TITLE, 'Restore original '+name+' power menu?'):return
+            else:
+                old, desired = power_route.plan(live, name)
+                if old == desired:
+                    d.ok(TITLE, 'Already direct selector; no changes.');return
+                if not d.yesno(TITLE, name+': '+power_route.inspect(old)+' to direct selector? Generated menu still requires supervised rebuild.'):return
+            check()
+            need(read(path, 2097152) == live, 'Menu changed since preview')
+            if not checkpoint.exists():
+                atomic(checkpoint, old)
+            need(read(checkpoint, 2097152) == old, 'Checkpoint verification failed')
+            check()
+            need(read(path, 2097152) == live, 'Menu changed since checkpoint')
+            atomic(path, desired)
+            need(read(path, 2097152) == desired, 'Menu readback failed; checkpoint retained')
+            d.ok(TITLE, 'Saved menu verified. Generated menu not verified. Reopen target under supervision before testing.')
             return
         if mode not in (0, 1):
             return
