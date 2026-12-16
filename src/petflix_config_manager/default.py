@@ -142,7 +142,22 @@ def main():
         def rpc(method,params):
             check();r=json.loads(xbmc.executeJSONRPC(json.dumps({'jsonrpc':'2.0','id':1,'method':method,'params':params})));return r.get('result',{})
         check()
-        mode = d.select(TITLE, ['Targeted comparison / repair preview', 'Restore previous manager repair', 'Exit'])
+        mode = d.select(TITLE, ['Targeted comparison / repair preview', 'Restore previous manager repair', 'Power menu comparison (read only)', 'Exit'])
+        if mode == 2:
+            import power_route
+            lines = ['Saved shortcut comparison only; generated actions not verified.']
+            for name in (active,) + NAMES:
+                check()
+                for menu in ('powermenu', 'powertray', 'powersubmenu'):
+                    try:
+                        root = ps[name]
+                        path = safe(root, root / 'addon_data' / 'script.skinvariables' / 'nodes' / 'skin.arctic.fuse.3' / ('skinvariables-shortcut-' + menu + '.json'))
+                        status = power_route.inspect(read(path, 2 * 1024 * 1024))
+                    except Exception:
+                        status = 'Unavailable'
+                    lines.append(name + ' / ' + menu + ': ' + status)
+            d.textviewer(TITLE, '\\n'.join(lines))
+            return
         if mode not in (0, 1):
             return
         base = safe(master, master/'addon_data'/'script.tvstreaming.configmanager')
