@@ -15,3 +15,9 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest discover -s tests -p test_power_route.py -v
       - run: python -m compileall -q src/petflix_config_manager
+      - run: python tools/build-petflix-alignment.py candidate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petflix-configmanager-0.1.3
+          path: candidate/script.tvstreaming.configmanager-0.1.3.zip
+          if-no-files-found: error
