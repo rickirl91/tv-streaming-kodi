@@ -1,0 +1,54 @@
+name: Ross maintenance regression
+on:
+  push:
+    branches: [ross-youtube-v3-candidate]
+    paths: ['.github/workflows/test-ross-maintenance.yml','release-candidates/ross-youtube-v3/overlay/catalogue_maintenance.py']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import zipfile, tempfile, sys, pathlib, copy
+          with tempfile.TemporaryDirectory() as tmp:
+              with zipfile.ZipFile('plugin.video.tvstreaming.curated-0.5.32~rc1.zip') as z:
+                  z.extractall(tmp)
+              sys.path.insert(0,str(pathlib.Path(tmp)/'plugin.video.tvstreaming.curated'))
+              sys.path.insert(0,'release-candidates/ross-youtube-v3/overlay')
+              import catalogue as c
+              import catalogue_maintenance as m
+              now=2000000000
+              old=now-14*86400
+              s=c.seed(None,c.DEFAULT_REGIONS,now=old)
+              s['checked']={'movie:1':old,'movie:2':old}
+              c.validate_snapshot(s)
+              original=copy.deepcopy(s)
+              class Client:
+                  def __init__(self): self.calls=[]
+                  def get(self,path,params):
+                      self.calls.append(path)
+                      return {'id':int(path.split('/')[1])}
+              client=Client()
+              # Stub only metadata classification, retain real snapshot validation.
+              classify=c.detail_item
+              c.detail_item=lambda *args:None
+              r,n=m.reassess(s,client,limit=1,now=now)
+              assert n==1 and r['checked']['movie:1']==now
+              assert r['checked']['movie:2']==old and s==original
+              assert r['regions']==s['regions']
+              r2,n=m.reassess(r,client,now=now)
+              assert n==1 and r2['checked']['movie:2']==now
+              assert m.reassess(r2,client,now=now)[1]==0
+              assert m.reassess(s,client,now=now,cancel=lambda:True)==(s,0)
+              class Failure:
+                  def get(self,*args): raise RuntimeError('offline')
+              try: m.reassess(s,Failure(),now=now)
+              except RuntimeError: pass
+              else: raise AssertionError('Expected failure')
+              assert s==original
+              c.detail_item=classify
+              print('PASS: bounded reassessment, identity retention, resume, cancellation, failure isolation')
+          PY
