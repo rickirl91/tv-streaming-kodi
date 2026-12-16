@@ -30,8 +30,13 @@ def reassess(snapshot, client, limit=40, now=None, cancel=lambda: False, deferre
         except ValueError as exc:
             if str(exc) == 'TMDb request failed (HTTP 404); previous catalogue retained':
                 details = None
-            else:
+            elif str(exc) in ('TMDb request failed (HTTP 429); previous catalogue retained','TMDb request failed (HTTP 401); previous catalogue retained','TMDb request failed (HTTP 403); previous catalogue retained'):
                 raise
+            elif cancel():
+                break
+            else:
+                deferred.add(k)
+                continue
         if details is None:
             item = None
         else:
