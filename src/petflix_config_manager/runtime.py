@@ -1,7 +1,7 @@
 """Supervised, redacted runtime capture. No settings or add-on states changed."""
 import json, os, re, runpy, time, tempfile
 from pathlib import Path
-TITLE='PETFLIX Configuration Manager 0.1.2'
+TITLE='PETFLIX Configuration Manager 0.1.3'
 ADULTS=('Cricky','Ricky','Christine','Guest')
 BOOL = (
     'filelists.showparentdiritems', 'filelists.ignorethewhensorting',
