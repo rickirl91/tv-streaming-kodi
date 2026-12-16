@@ -1,0 +1,49 @@
+name: Ross discovery regression
+on:
+  push:
+    branches: [ross-youtube-v3-candidate]
+    paths: ['.github/workflows/test-ross-discovery.yml','release-candidates/ross-youtube-v3/overlay/catalogue_*.py']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import zipfile,tempfile,sys,pathlib,copy
+          with tempfile.TemporaryDirectory() as tmp:
+              with zipfile.ZipFile('plugin.video.tvstreaming.curated-0.5.32~rc1.zip') as z:
+                  z.extractall(tmp)
+              sys.path[:0]=['release-candidates/ross-youtube-v3/overlay',str(pathlib.Path(tmp)/'plugin.video.tvstreaming.curated')]
+              import catalogue as c
+              import catalogue_discovery as discovery
+              import catalogue_pending as pending
+              import catalogue_maintenance as maintenance
+              now=2000000000
+              s=c.seed(None,c.DEFAULT_REGIONS,now=now-14*86400)
+              provider=next(iter(c.PROVIDERS))
+              pid=next(iter(c.PROVIDERS[provider][1]))
+              region=s['regions'][0]
+              class Client:
+                  restrictive=False
+                  def get(self,path,params):
+                      if path.startswith('discover/'):
+                          return {'results':[{'id':1,'adult':False},{'id':1,'adult':False},{'id':2,'adult':True}]}
+                      return {'id':int(path.split('/')[1]),'adult':False,'title':'Family test','release_date':'2020-01-01','genres':[{'id':next(iter(c.GENRES['movie']))}],'release_dates':{'results':[{'iso_3166_1':'GB','release_dates':[{'certification':'18' if self.restrictive else 'U'}]}]},'watch/providers':{'results':{region:{c.MONETIZATION[0]:[{'provider_id':pid}]}}}}
+              client=Client()
+              original=copy.deepcopy(s)
+              q,n=discovery.discover(s,client,provider,'movie',region)
+              assert n==1 and q['pending']==['movie:1'] and s==original
+              assert discovery.discover(q,client,provider,'movie',region)[1]==0
+              r,n=pending.assess(q,client,now=now)
+              assert n==1 and not r['pending'] and len(c.visible(r,now=now))==1
+              assert r['regions']==s['regions']
+              client.restrictive=True
+              later=now+5*86400
+              r2,n=maintenance.reassess(r,client,now=later)
+              assert n==1 and not c.visible(r2,now=later)
+              assert 'movie:1' in r2['checked']
+              print('PASS: discovery deduplication, adult exclusion, real rating validation, restrictive reclassification')
+          PY
