@@ -1,0 +1,14 @@
+name: Transition regression
+on:
+  push:
+    branches: [petflix/transition-polish]
+    paths: ['tools/test-transition-polish.py','.github/workflows/transition-regression.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/build-transition-polish.py
+      - run: python tools/test-transition-polish.py
