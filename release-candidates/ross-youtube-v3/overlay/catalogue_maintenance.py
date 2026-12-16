@@ -3,7 +3,7 @@ import copy
 import time
 import catalogue as cat
 
-def reassess(snapshot, client, limit=40, now=None, cancel=lambda: False):
+def reassess(snapshot, client, limit=40, now=None, cancel=lambda: False, deferred=None):
     cat.validate_snapshot(snapshot)
     if snapshot['version'] != 4:
         raise ValueError('Version 4 required')
@@ -15,18 +15,29 @@ def reassess(snapshot, client, limit=40, now=None, cancel=lambda: False):
     due = sorted((k for k,t in result['checked'].items()
                   if now-t >= 5*86400),
                  key=lambda k: (result['checked'][k], k))
+    deferred = set() if deferred is None else deferred
+    due = [k for k in due if k not in deferred]
     completed = 0
     for k in due[:limit]:
         if cancel():
             break
         kind, ident = k.split(':')
-        details = client.get(kind+'/'+ident, {
-            'language':'en-IE',
-            'append_to_response': ('release_dates' if kind=='movie'
-                                   else 'content_ratings')+',watch/providers'})
-        if not isinstance(details, dict) or details.get('id') != int(ident):
-            raise ValueError('Incomplete reassessment response')
-        item = cat.detail_item(kind, int(ident), details, result['regions'])
+        try:
+            details = client.get(kind+'/'+ident, {
+                'language':'en-IE',
+                'append_to_response': ('release_dates' if kind=='movie'
+                                       else 'content_ratings')+',watch/providers'})
+        except ValueError as exc:
+            if str(exc) == 'TMDb request failed (HTTP 404); previous catalogue retained':
+                details = None
+            else:
+                raise
+        if details is None:
+            item = None
+        else:
+            if not isinstance(details, dict) or details.get('id') != int(ident):
+                raise ValueError('Incomplete reassessment response')
+            item = cat.detail_item(kind, int(ident), details, result['regions'])
         if item is None:
             items.pop(k, None)
         else:
