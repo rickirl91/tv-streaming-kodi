@@ -1,0 +1,44 @@
+name: Publish Configuration Manager 0.1.3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-configmanager-013.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: c67483a48eb3dbf37dae02101e0db9dbd317c854
+          path: candidate-source
+      - run: |
+          cd candidate-source
+          python -m unittest discover -s tests -p test_power_route.py -v
+          python tools/build-petflix-alignment.py ../candidate
+      - run: |
+          echo '96de091e23fd9dd5f6eaed6fc306c2bc12849e57480f32b7055cfcf34efe5fe5  candidate/script.tvstreaming.configmanager-0.1.3.zip' | sha256sum -c -
+          cp candidate/script.tvstreaming.configmanager-0.1.3.zip .
+          python - <<'PY'
+          from pathlib import Path
+          name = 'script.tvstreaming.configmanager-0.1.3.zip'
+          p = Path('index.html')
+          s = p.read_text()
+          anchor = '<p><a href="script.tvstreaming.configmanager-0.1.2.zip">'
+          assert anchor in s
+          if name not in s:
+              p.write_text(s.replace(anchor, '<p><a href="'+name+'">'+name+'</a> — Manual supervised power-menu repair candidate; 12 regression tests passed. Xbox acceptance pending.</p>\n'+anchor, 1))
+          p = Path('SHA256SUMS.txt')
+          s = p.read_text()
+          if name not in s:
+              p.write_text(s.rstrip()+'\n96de091e23fd9dd5f6eaed6fc306c2bc12849e57480f32b7055cfcf34efe5fe5  '+name+'\n')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add script.tvstreaming.configmanager-0.1.3.zip index.html SHA256SUMS.txt
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish manual Configuration Manager 0.1.3 candidate"
+          git push origin HEAD:main
