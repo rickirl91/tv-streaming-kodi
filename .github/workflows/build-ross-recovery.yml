@@ -14,11 +14,11 @@ jobs:
       - run: |
           python - <<'PY'
           import zipfile, pathlib, xml.etree.ElementTree as ET
-          p=pathlib.Path('release-candidates/ross-youtube-v3/build/plugin.video.tvstreaming.curated-0.5.40~rc1.zip')
+          p=pathlib.Path('release-candidates/ross-youtube-v3/build/plugin.video.tvstreaming.curated-0.5.41~rc1.zip')
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               prefix='plugin.video.tvstreaming.curated/'
-              assert ET.fromstring(z.read(prefix+'addon.xml')).get('version')=='0.5.40~rc1'
+              assert ET.fromstring(z.read(prefix+'addon.xml')).get('version')=='0.5.41~rc1'
               assert b'Recover expired catalogue' in z.read(prefix+'default.py')
               for n in ('catalogue_recovery.py','catalogue_maintenance.py','catalogue_discovery.py','catalogue_pending.py','catalogue_cycle.py','catalogue_persistence.py'):
                   assert prefix+n in z.namelist()
@@ -26,5 +26,5 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ross-recovery-040
-          path: release-candidates/ross-youtube-v3/build/plugin.video.tvstreaming.curated-0.5.40~rc1.zip
+          name: ross-recovery-041
+          path: release-candidates/ross-youtube-v3/build/plugin.video.tvstreaming.curated-0.5.41~rc1.zip
