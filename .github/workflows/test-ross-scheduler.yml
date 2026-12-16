@@ -1,0 +1,45 @@
+name: Ross scheduler regression
+on:
+  push:
+    branches: [ross-youtube-v3-candidate]
+    paths: ['.github/workflows/test-ross-scheduler.yml','release-candidates/ross-youtube-v3/overlay/catalogue_scheduler.py','release-candidates/ross-youtube-v3/overlay/catalogue_cursor.py']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=release-candidates/ross-youtube-v3/overlay python - <<'PY'
+          import catalogue_scheduler as s, catalogue_cursor as c
+          import tempfile, os
+          class Monitor:
+              t=0
+              def abortRequested(self):return self.t>=180
+              def waitForAbort(self,n):
+                  self.t+=n
+                  return self.abortRequested()
+          m=Monitor()
+          calls=[]
+          def idle():return not 70<=m.t<100
+          def step(cancel,limit):
+              assert not cancel() and limit==10
+              calls.append(m.t)
+          s.run(m,idle,step,lambda e:None,clock=lambda:m.t)
+          assert calls==[60,160],calls
+          with tempfile.TemporaryDirectory() as d:
+              p=os.path.join(d,'cursor.json')
+              old=c.load(p);new=dict(old,phase=1)
+              def fail():raise RuntimeError('save failed')
+              try:c.advance(p,old,new,lambda:None,fail)
+              except RuntimeError:pass
+              else:raise AssertionError('Expected failure')
+              assert c.load(p)==old
+              c.advance(p,old,new,lambda:None,lambda:None)
+              assert c.load(p)==new
+              try:c.advance(p,old,new,lambda:None,lambda:None)
+              except ValueError:pass
+              else:raise AssertionError('Expected stale cursor rejection')
+          print('PASS: idle reset, bounded step, shutdown, cursor persistence and failed save')
+          PY
