@@ -287,3 +287,4 @@ a0b002dc08a5a31b77e63b9526b8519812a842791a13d8290dec9bbfc0e4f6e6  script.tvstrea
 e4379469e5770152a64d4e0da81816fd8c190ee16a36ac0cba15881185e28bd5  script.tvstreaming.switchselector-0.1.6.zip
 89aec91eb9746502c2b0d42bbaf95d550e240615fecec51fcf792f1059b38b66  script.tvstreaming.switchroute-0.1.6.zip
 58c26252510e6f2734a4d6af22d79096329b5d9894917c0ded3f3e661808d2ab  script.tvstreaming.startuphandover-0.1.7.zip
+514c5199043f9e1098f9f1598755a07d54526259e4c6497406e18a0a3d204a32  plugin.video.tvstreaming.curated-0.5.40~rc1.zip
