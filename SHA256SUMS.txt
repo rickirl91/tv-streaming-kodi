@@ -283,3 +283,4 @@ b67f49bb0ecaf62154442e12b0db70b726c70102d748a06b165d86c480a52885  script.tvstrea
 ee1f564114801d0f8cd154eb3e5d3bb6d3e4c4c39e44d7f31ee044bcfd05de89  script.tvstreaming.configmanager-0.1.2.zip
 a0b002dc08a5a31b77e63b9526b8519812a842791a13d8290dec9bbfc0e4f6e6  script.tvstreaming.guestdiagnostic-0.1.3.zip
 58e570214f0aff60f95e147c8937b5bc5b11ff72b9dcb0e3a523b3574e18113a  script.tvstreaming.tracepreflight-0.1.2.zip
+96de091e23fd9dd5f6eaed6fc306c2bc12849e57480f32b7055cfcf34efe5fe5  script.tvstreaming.configmanager-0.1.3.zip
