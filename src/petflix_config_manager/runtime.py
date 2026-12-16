@@ -175,10 +175,23 @@ def main():
                 r=json.loads(xbmc.executeJSONRPC(json.dumps({'jsonrpc':'2.0','id':1,'method':method,'params':params})));return r['result'] if isinstance(r.get('result'),dict) else {'_error':r.get('error',{}).get('code')}
             except Exception:return {}
         def file_for(p):return safe(p,p/'addon_data'/'script.tvstreaming.configmanager'/'runtime-v2.json')
-        options=['Capture current profile runtime','Compare captured profiles','Exit'] if name=='Cricky' else ['Capture current profile runtime','Exit']
+        options=['Capture current profile runtime','Compare captured profiles','Exit'] if name=='Cricky' else ['Capture current profile runtime','Rebuild repaired power menu','Exit']
         while True:
             guard();i=d.select(TITLE,options)
             if i<0 or options[i]=='Exit':return
+            if options[i]=='Rebuild repaired power menu':
+                import power_route
+                from datetime import datetime
+                need(name in ('Ricky','Christine','Guest'),'Protected profile')
+                need(xbmc.getSkinDir()=='skin.arctic.fuse.3' and xbmcaddon.Addon('skin.arctic.fuse.3').getAddonInfo('version')=='3.7.3','Reviewed AF3 required')
+                need(xbmcaddon.Addon('script.skinvariables').getAddonInfo('version')=='2.3.20','Reviewed Skin Variables required')
+                menu=safe(path,path/'addon_data/script.skinvariables/nodes/skin.arctic.fuse.3/skinvariables-shortcut-powermenu.json')
+                need(power_route.inspect(read(menu,2097152))=='Direct selector','Saved direct selector required')
+                if not d.yesno(TITLE,'Request shortcut regeneration in '+name+'?'):return
+                guard()
+                xbmc.executebuiltin('Skin.SetString(Shortcuts.RebuildDateTime,'+datetime.now().strftime('%Y-%m-%d_%H:%M:%S')+')')
+                d.ok(TITLE,'Rebuild requested, not verified. Return Home and test Power > Switch user under supervision.')
+                return
             if i==0:
                 core=a['load_settings'](path,path/'guisettings.xml',True)
                 r=capture(rpc,guard,name,int(time.time()),core[1]);validate(r,name,int(time.time()));guard();write(file_for(path),r)
