@@ -5,12 +5,13 @@ import core as c
 import time
 import json
 
-def recover(root, guard, make_client, apply_checked, cancel, progress, batches=3, limit=40):
+def recover(root, guard, make_client, apply_checked, cancel, progress, batches=3, limit=40, deferred=None):
     if not 1<=batches<=20 or not 1<=limit<=100:
         raise ValueError('Invalid recovery budget')
     guard()
     if c.read(root,c.POLICY) is not None:
         raise ValueError('Conflicting child policy')
+    deferred = set() if deferred is None else deferred
     total=0
     for _ in range(batches):
         if cancel(): break
@@ -18,7 +19,7 @@ def recover(root, guard, make_client, apply_checked, cancel, progress, batches=3
         raw=c.read(root,c.SNAP)
         if raw is None: raise ValueError('Saved catalogue required')
         old=cat.validate_snapshot(c.load(raw))
-        new,count=maintenance.reassess(old,make_client(),limit,int(time.time()),cancel)
+        new,count=maintenance.reassess(old,make_client(),limit,int(time.time()),cancel,deferred)
         if not count or cancel(): break
         guard()
         if c.read(root,c.SNAP)!=raw:
