@@ -1,0 +1,47 @@
+name: Publish transition 0.1.6
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-transition-016.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6cf9369ac5d69ae59754b0db4b71755d6a2b958d
+          path: candidate-source
+      - run: |
+          cd candidate-source
+          python tools/build-transition-polish.py
+          python tools/test-transition-polish.py
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, shutil
+          index=Path('index.html')
+          sums=Path('SHA256SUMS.txt')
+          s=index.read_text()
+          h=sums.read_text()
+          for kind in ('switchselector','switchroute'):
+              name='script.tvstreaming.'+kind+'-0.1.6.zip'
+              old='script.tvstreaming.'+kind+'-0.1.5.zip'
+              assert Path(old).is_file()
+              src=Path('candidate-source/candidate')/name
+              assert not Path(name).exists()
+              shutil.copyfile(src,name)
+              anchor='<a href="'+old+'">'
+              assert anchor in s
+              s=s.replace(anchor,'<a href="'+name+'">'+name+'</a> — Manual adult native selector candidate; Xbox acceptance pending. <a href="'+old+'">',1)
+              h=h.rstrip()+'\n'+hashlib.sha256(src.read_bytes()).hexdigest()+'  '+name+'\n'
+          index.write_text(s)
+          sums.write_text(h)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add script.tvstreaming.switchselector-0.1.6.zip script.tvstreaming.switchroute-0.1.6.zip index.html SHA256SUMS.txt
+          git commit -m "Publish manual adult selector 0.1.6 candidates"
+          git push origin HEAD:main
