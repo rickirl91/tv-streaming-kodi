@@ -1,0 +1,24 @@
+name: Transition source review
+on:
+  push:
+    branches: [petflix/transition-polish]
+    paths: [.github/workflows/transition-source-review.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect packaged source
+        run: |
+          python - <<'PY'
+          import zipfile
+          for name in ('switchselector-0.1.5','switchroute-0.1.5','startuphandover-0.1.6'):
+              with zipfile.ZipFile('script.tvstreaming.'+name+'.zip') as z:
+                  assert z.testzip() is None
+                  for p in z.namelist():
+                      if p.endswith(('.py','.xml')) and not p.endswith('settings.xml'):
+                          print('\n=== '+p+' ===', flush=True)
+                          print(z.read(p).decode('utf-8'), flush=True)
+          PY
