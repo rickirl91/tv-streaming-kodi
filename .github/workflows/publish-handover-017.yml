@@ -1,0 +1,41 @@
+name: Publish handover 0.1.7
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-handover-017.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 2ce0f4d6ca262d170f54e9dea3f88dad70a4b9c1
+          path: candidate-source
+      - run: |
+          cd candidate-source
+          python tools/build-handover-017.py
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, shutil
+          name='script.tvstreaming.startuphandover-0.1.7.zip'
+          old='script.tvstreaming.startuphandover-0.1.6.zip'
+          assert Path(old).is_file() and not Path(name).exists()
+          src=Path('candidate-source/candidate')/name
+          index=Path('index.html')
+          s=index.read_text()
+          anchor='<a href="'+old+'">'
+          assert anchor in s
+          shutil.copyfile(src,name)
+          index.write_text(s.replace(anchor,'<a href="'+name+'">'+name+'</a> — Manual candidate; restore 0.1.6 native splash before upgrading. <a href="'+old+'">',1))
+          sums=Path('SHA256SUMS.txt')
+          sums.write_text(sums.read_text().rstrip()+'\n'+hashlib.sha256(Path(name).read_bytes()).hexdigest()+'  '+name+'\n')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add script.tvstreaming.startuphandover-0.1.7.zip index.html SHA256SUMS.txt
+          git commit -m "Publish manual handover 0.1.7 candidate"
+          git push origin HEAD:main
