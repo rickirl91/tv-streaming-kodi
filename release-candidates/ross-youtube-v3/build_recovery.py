@@ -23,15 +23,19 @@ s=s.replace(anchor,""" prev=c.read_snapshot(r)
   def cancel():
    return p.iscanceled() or monitor.abortRequested() or active()!='cricky' or xbmc.Player().isPlaying() or st.low_memory(memory())
   def progress(total,eligible):
-   p.update(min(99,total*100//120),'Reassessed '+str(total)+' | Eligible '+str(eligible))
+   p.update(min(99,total*100//max(1,len(prev['checked']))),'Reassessed '+str(total)+' | Eligible '+str(eligible))
   try:
-   count=catalogue_recovery.recover(r,guard,lambda:cat.Client(token,cancel),apply_checked,cancel,progress)
+   count=0
+   while not cancel():
+    n=catalogue_recovery.recover(r,guard,lambda:cat.Client(token,cancel),apply_checked,cancel,lambda t,e:progress(count+t,e),batches=3)
+    count+=n
+    if n<120 or monitor.waitForAbort(20):break
   except Exception:
    count=None
   finally:
    p.close();token=None
   if active()=='cricky' and not monitor.abortRequested():
-   D.ok('Ross recovery','Stopped; completed batches retained. Reopen parent setup to resume.' if count is None else 'Reassessed '+str(count)+' titles. Reopen parent setup to continue.')
+   D.ok('Ross recovery','Stopped; completed batches retained. Reopen parent setup to resume.' if count is None else 'Reassessed '+str(count)+' titles. Reopen parent setup if further assessments remain.')
   return
  choice=D.select('Ross setup 0.5.24',""")
 entries[name]=s.encode()
