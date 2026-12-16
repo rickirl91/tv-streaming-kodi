@@ -8,7 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = {
-    'petflix_config_manager': ('addon.xml', 'default.py', 'runtime.py'),
+    'petflix_config_manager': ('addon.xml', 'default.py', 'runtime.py', 'power_route.py'),
     'petflix_guest_startup_diagnostic': ('addon.xml', 'default.py', 'petflix_log.py', 'cold.py'),
 }
 
