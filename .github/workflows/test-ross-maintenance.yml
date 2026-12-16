@@ -49,6 +49,25 @@ jobs:
               except RuntimeError: pass
               else: raise AssertionError('Expected failure')
               assert s==original
+              class Deferred(Client):
+                  def get(self,path,params):
+                      if path=='movie/1': raise ValueError('temporary failure')
+                      return super().get(path,params)
+              deferred=set()
+              rr,n=m.reassess(s,Deferred(),now=now,deferred=deferred)
+              assert n==1 and deferred=={'movie:1'}
+              assert rr['checked']['movie:1']==old and rr['checked']['movie:2']==now
+              assert m.reassess(rr,Deferred(),now=now,deferred=deferred)[1]==0
+              assert m.reassess(rr,Client(),now=now)[1]==1
+              class Missing:
+                  def get(self,*args): raise ValueError('TMDb request failed (HTTP 404); previous catalogue retained')
+              assert m.reassess(s,Missing(),now=now)[1]==2
+              class RateLimit:
+                  def get(self,*args): raise ValueError('TMDb request failed (HTTP 429); previous catalogue retained')
+              try: m.reassess(s,RateLimit(),now=now)
+              except ValueError: pass
+              else: raise AssertionError('Expected rate limit stop')
+              assert s==original
               c.detail_item=classify
               print('PASS: bounded reassessment, identity retention, resume, cancellation, failure isolation')
           PY
