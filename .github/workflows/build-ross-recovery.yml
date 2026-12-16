@@ -1,0 +1,30 @@
+name: Ross recovery candidate
+on:
+  push:
+    branches: [ross-youtube-v3-candidate]
+    paths: ['.github/workflows/build-ross-recovery.yml','release-candidates/ross-youtube-v3/build_recovery.py']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python release-candidates/ross-youtube-v3/build_recovery.py
+      - run: |
+          python - <<'PY'
+          import zipfile, pathlib, xml.etree.ElementTree as ET
+          p=pathlib.Path('release-candidates/ross-youtube-v3/build/plugin.video.tvstreaming.curated-0.5.40~rc1.zip')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              prefix='plugin.video.tvstreaming.curated/'
+              assert ET.fromstring(z.read(prefix+'addon.xml')).get('version')=='0.5.40~rc1'
+              assert b'Recover expired catalogue' in z.read(prefix+'default.py')
+              for n in ('catalogue_recovery.py','catalogue_maintenance.py','catalogue_discovery.py','catalogue_pending.py','catalogue_cycle.py','catalogue_persistence.py'):
+                  assert prefix+n in z.namelist()
+          print('PASS: package integrity and recovery entry point')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ross-recovery-040
+          path: release-candidates/ross-youtube-v3/build/plugin.video.tvstreaming.curated-0.5.40~rc1.zip
