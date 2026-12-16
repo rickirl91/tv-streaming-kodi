@@ -1,0 +1,17 @@
+name: Handover 0.1.7 candidate
+on:
+  push:
+    branches: [petflix/transition-feedback]
+    paths: ['tools/build-handover-017.py','.github/workflows/handover-017.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/build-handover-017.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: handover-017
+          path: candidate/*.zip
