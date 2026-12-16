@@ -1,0 +1,42 @@
+name: Publish Ross recovery 0.5.41
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-ross-recovery-041.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 171294f85b719b3d6983771514b287c06250485a
+          path: candidate-source
+      - run: |
+          cd candidate-source
+          python release-candidates/ross-youtube-v3/build_recovery.py
+      - run: |
+          cp candidate-source/release-candidates/ross-youtube-v3/build/plugin.video.tvstreaming.curated-0.5.41~rc1.zip .
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,zipfile
+          name='plugin.video.tvstreaming.curated-0.5.41~rc1.zip'
+          with zipfile.ZipFile(name) as z: assert z.testzip() is None
+          p=Path('index.html');s=p.read_text()
+          anchor='<a href="plugin.video.tvstreaming.curated-0.5.40~rc1.zip">'
+          assert anchor in s
+          if name not in s:
+              i=s.rfind('<p>',0,s.index(anchor))
+              assert i>=0
+              p.write_text(s[:i]+'<p><a href="'+name+'">'+name+'</a> — Manual supervised catalogue recovery; Xbox acceptance pending.</p>\n'+s[i:])
+          p=Path('SHA256SUMS.txt');s=p.read_text()
+          if name not in s:p.write_text(s.rstrip()+'\n'+hashlib.sha256(Path(name).read_bytes()).hexdigest()+'  '+name+'\n')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add plugin.video.tvstreaming.curated-0.5.41~rc1.zip index.html SHA256SUMS.txt
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish manual Ross recovery candidate 0.5.41"
+          git push origin HEAD:main
