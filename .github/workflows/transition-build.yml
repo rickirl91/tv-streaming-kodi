@@ -1,0 +1,17 @@
+name: Transition candidate build
+on:
+  push:
+    branches: [petflix/transition-polish]
+    paths: ['tools/build-transition-polish.py','.github/workflows/transition-build.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/build-transition-polish.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transition-candidate
+          path: candidate/*.zip
