@@ -288,6 +288,33 @@ class SupervisedPackageTests(unittest.TestCase):
         self.assertIn('Never create a ticket',watchdog)
         self.assertIn('approved_local_file(source)',watchdog)
         self.assertNotIn('youtube_parent_observe',watchdog)
+class PlaybackGrantTests(unittest.TestCase):
+    def test_single_use_and_fail_closed(self):
+        from youtube_playback_grant import PlaybackGrant
+        for failure in (None,'probe','nonce','video','channel','expired','profile','version','malformed'):
+            profile=['ross'];clock=[100.]
+            grant=PlaybackGrant(lambda:profile[0],lambda:clock[0])
+            request=grant.begin(A,V)
+            response={'probeOnly':False,'authorized':True,'channelId':A,'videoId':V,'nonce':request['nonce'],'policyVersion':7,'issuedAt':1000,'expiresAt':16000}
+            if failure=='probe':response['probeOnly']=True
+            if failure=='nonce':response['nonce']='wrong'
+            if failure=='video':response['videoId']='x'*11
+            if failure=='channel':response['channelId']=B
+            if failure=='expired':clock[0]+=15
+            if failure=='profile':profile[0]='cricky'
+            if failure=='version':response['policyVersion']=True
+            if failure=='malformed':response=None
+            self.assertEqual(grant.consume(response),failure is None,failure)
+            self.assertFalse(grant.consume(response))
+    def test_cancel_and_wrong_profile(self):
+        from youtube_playback_grant import PlaybackGrant
+        grant=PlaybackGrant(lambda:'cricky')
+        self.assertIsNone(grant.begin(A,V))
+        grant=PlaybackGrant(lambda:'ross')
+        self.assertIsNotNone(grant.begin(A,V))
+        grant.cancel()
+        self.assertFalse(grant.consume({}))
 if __name__=='__main__':unittest.main()
+
 
 
