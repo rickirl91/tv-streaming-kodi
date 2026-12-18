@@ -24,6 +24,18 @@ def build():
     anchor='        launch(target)\n        return True'
     if old.count(anchor)!=1:raise ValueError('Unexpected parent playback helper')
     entries[helper]=old.replace(anchor,"        from youtube_parent_observe import observe\n        return observe(video,guard,dialog,lambda:launch(target))").encode('utf-8')
+    # Optional injected controller factory; production default remains fail-closed.
+    watchdog=PREFIX+'ross_watchdog.py'
+    source=entries[watchdog].decode('utf-8')
+    for before,after in [
+        ('def service(request_async=None):','def service(request_async=None, controller_factory=None):'),
+        ('    import youtube_dynamic\n','    controller = controller_factory(player) if controller_factory else None\n    import youtube_dynamic\n'),
+        ('            active_status(player, watchdog)','            if controller is None or not controller.tick():\n                active_status(player, watchdog)'),
+        ('        stop.set()','        try:\n            if controller is not None:controller.close()\n        finally:\n            stop.set()')
+    ]:
+        if source.count(before)!=1:raise ValueError('Unexpected watchdog source')
+        source=source.replace(before,after)
+    entries[watchdog]=source.encode('utf-8')
     for name,value in entries.items():
         if name.endswith('.py'):ast.parse(value,filename=name)
         if name.endswith('.xml'):ET.fromstring(value)
