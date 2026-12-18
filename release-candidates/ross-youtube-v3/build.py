@@ -43,14 +43,11 @@ def build():
     source=source.replace(anchor,anchor+''' if query.startswith('?youtube-select='):
   ok=False
   try:
-   from youtube_selection import encode, PROPERTY
+   from youtube_selection import submit
    root=ross_context()
    q=parse_qs(query[1:],strict_parsing=True,max_num_fields=2)
    if set(q)!={'youtube-select','channel'} or any(len(v)!=1 for v in q.values()):raise ValueError('Invalid selection')
-   payload=encode(q['channel'][0],q['youtube-select'][0])
-   if ross_context()!=root:raise ValueError('Profile changed')
-   xbmcgui.Window(10000).setProperty(PROPERTY,payload)
-   ok=True
+   ok=submit(xbmcgui.Window(10000),q['channel'][0],q['youtube-select'][0],ross_context,root)
   except Exception:pass
   finally:xbmcplugin.endOfDirectory(handle,succeeded=ok,cacheToDisc=False)
   return
