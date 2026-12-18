@@ -453,8 +453,9 @@ class SessionTests(unittest.TestCase):
 class PlaybackOwnerTests(unittest.TestCase):
     def test_dispatch_and_cleanup(self):
         from youtube_playback_owner import play_one
-        for failure in (None,'denied','wrong_source','playlist','abort'):
+        for failure in (None,'denied','wrong_source','playlist','abort','handover'):
             now=[100.]
+            active=['ross']
             calls=[]
             class Player:
                 playing=False
@@ -472,19 +473,25 @@ class PlaybackOwnerTests(unittest.TestCase):
                 def abortRequested(self): return failure=='abort'
                 def waitForAbort(self,seconds):
                     now[0]+=seconds
+                    if failure=='handover':
+                        active[0]='cricky'
+                        return False
                     player.playing=False
                     return False
             def request(action,params,nonce):
                 calls.append('grant')
                 return {'probeOnly':False,'authorized':failure!='denied','channelId':A,'videoId':V,'nonce':nonce,'policyVersion':7,'issuedAt':1000,'expiresAt':16000}
             request.schema_version=3
-            result=play_one(A,V,lambda:'ross',request,lambda c,v:'test',player,Monitor(),lambda:now[0])
+            result=play_one(A,V,lambda:active[0],request,lambda c,v:'test',player,Monitor(),lambda:now[0])
             self.assertEqual(result,failure is None,failure)
             if failure in ('denied','abort'):
                 self.assertNotIn('dispatch',calls)
             else:
                 self.assertEqual(calls[:3],['grant','grant','dispatch'])
-                self.assertIn('stop',calls)
+                if failure=='handover':
+                    self.assertNotIn('stop',calls)
+                else:
+                    self.assertIn('stop',calls)
 
 if __name__=='__main__':unittest.main()
 
