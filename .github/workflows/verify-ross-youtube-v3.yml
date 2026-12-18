@@ -15,6 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - run: python release-candidates/ross-youtube-v3/proof/test_isolated_web_probe.py
       - run: python release-candidates/ross-youtube-v3/test_candidate.py
       - uses: actions/upload-artifact@v4
         with:
@@ -22,3 +23,4 @@ jobs:
           path: release-candidates/ross-youtube-v3/build/plugin.video.tvstreaming.curated-0.5.39~rc1.zip
           if-no-files-found: error
           retention-days: 7
+

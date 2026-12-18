@@ -1,0 +1,34 @@
+# PETFLIX: anonymous WEB resolver feasibility proof
+
+**Do not install an older curated ZIP or enable child playback.** This proof is deliberately outside the runtime overlay; no Ross interface, watchdog, grant, production worker or adult add-on changes are made.
+
+## Source-specific adaptation
+
+The exact installed request_client.py source (SHA-256 pinned in the probe) includes a literal WEB client definition. The existing normal constructor chain modifies shared class variables and the base network session; simply constructing a new blank client is unsafe. The installed build_client returns `None` for anonymous _has_auth, not the existing adapter's expected `False`. The common request template also enables both content and racy checks. For this proof, parse only the known literal WEB identity and headers as data, and build one anonymous request with both content/racy confirmation flags false. The source is not executed, imported, or copied into this repository.
+
+The probe does not instantiate the YouTube client, read adult settings, use any API key, or inherit HTTP cookies. Its independent TLS-verified standard-library transport prohibits redirects and environment proxies. It uses no login, embed workaround, alternate-client retries, signature deciphering, manifest, playlist, or playback dispatch. A successful response must contain the selected video/channel, acceptable playability, and a direct HTTPS combined MP4 format accepted by the existing verifier. A separate fresh transport must obtain the first bounded byte range of that exact source and observe an MP4 file type marker. No stream URL, response body, cookie or exception message is emitted or persisted. TLS certificate verification remains enabled.
+
+This is a diagnostic only: a range read is not decoded playback, and absence of an explicit provider restriction is not a child safety assessment or parental grant. The 30-second monotonic limit is checked between blocking operations; each network operation also has an 8-second socket timeout (not a hard whole-operation deadline). A provider might decline this ordinary anonymous WEB request or provide only adaptive/ciphered streams. That is a substantive feasibility result; do not silently loosen the checks.
+
+## Run locally
+
+Run from the candidate directory:
+
+    python3 proof/test_isolated_web_probe.py
+
+Then use the exact installed source with either `--addon-root /path/to/plugin.video.youtube` or `--backup /path/to/backup.zip`. The latter reads only one source member, never extracts the backup or reads settings. Use a parent-selected, known public video with independently known channel ID:
+
+    python3 proof/isolated_web_probe.py --backup "/path/to/backup.zip" --video VIDEO_ID --channel CHANNEL_ID
+
+The command returns nonzero for **every** result except `VERIFIED_MEDIA_RANGE`. For a negative control repeat with an intentionally mismatched channel ID of valid shape. Expect `IDENTITY_MISMATCH` when the provider supplies the actual identity; never a successful range. A provider rejection may independently prevent testing that control.
+
+Outcome examples:
+
+- `SOURCE_MISMATCH`: installed source differs; stop, don't remove pin.
+- `PROVIDER_HTTP_403`, `PROVIDER_DENIED_OR_UNAVAILABLE`, `PROVIDER_RESTRICTED`: provider refusal; no alternate client or stream request.
+- `IDENTITY_MISMATCH`: no media request.
+- `NO_VERIFIED_PROGRESSIVE_STREAM`: no acceptable direct MP4 in this response; no fallback.
+- `MEDIA_HTTP_403`, `MEDIA_RANGE_UNAVAILABLE`: verified identity but media access failed.
+- `VERIFIED_MEDIA_RANGE`: exact-identity response and bounded progressive media read; not Xbox acceptance, no authorization and no playback.
+
+Keep real provider requests local/supervised, not in GitHub CI. CI uses synthetic media responses, source fixtures and transport tests only. Do not copy raw video response JSON or signed URLs into issues, chats or logs.
