@@ -382,7 +382,7 @@ class VerifiedStreamTests(unittest.TestCase):
     def test_adapter(self):
         from youtube_resolver_adapter import resolve_client
         url = 'https://rr1.googlevideo.com/videoplayback?test=1'
-        for failure in (None, 'identity', 'host', 'manifest', 'auth', 'profile', 'error'):
+        for failure in (None, 'identity', 'host', 'manifest', 'auth', 'request_auth', 'missing_auth', 'profile', 'error'):
             response = {'videoDetails': {'videoId': V, 'channelId': A},
                         'playabilityStatus': {'status': 'OK'},
                         'streamingData': {'formats': [{'itag':18,'mimeType':'video/mp4; codecs="avc1, mp4a"','url':url}]}}
@@ -397,7 +397,8 @@ class VerifiedStreamTests(unittest.TestCase):
                 def request(self, **kwargs):
                     return response
                 def load_stream_info(self, **kwargs):
-                    self.request(error_title='Player request failed', has_auth=False)
+                    auth = {} if failure == 'missing_auth' else {'has_auth': failure == 'request_auth'}
+                    self.request(error_title='Player request failed', **auth)
                     if failure == 'error':
                         raise RuntimeError()
                     return [], {}
