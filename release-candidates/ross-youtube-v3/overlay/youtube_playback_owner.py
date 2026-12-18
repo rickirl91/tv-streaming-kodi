@@ -10,7 +10,11 @@ from youtube_session import Session
 
 def play_one(channel, video, profile, request, resolve_verified, player,
              monitor, clock=time.monotonic):
-    session = Session(profile, player.stop, clock)
+    dispatched = False
+    def stop_owned():
+        if dispatched and profile() == 'ross':
+            player.stop()
+    session = Session(profile, stop_owned, clock)
     try:
         if profile() != 'ross' or player.is_playing() or monitor.abortRequested():
             return False
@@ -21,6 +25,9 @@ def play_one(channel, video, profile, request, resolve_verified, player,
             return False
         if not session.tick(prepared['source']):
             return False
+        if profile() != 'ross' or player.is_playing() or monitor.abortRequested():
+            return False
+        dispatched = True
         player.dispatch(prepared['source'])
         started = False
         start_deadline = min(clock()+10, prepared['deadline'])
