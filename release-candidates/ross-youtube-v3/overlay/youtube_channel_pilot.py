@@ -35,7 +35,7 @@ def network_error(reason):
     return 'Xbox could not connect to the Worker.'
 
 
-def client(origin, credential, opener=None, *, schema_version=2):
+def client(origin, credential, opener=None, *, schema_version=2, allow_grant=False):
     if type(schema_version) is not int or schema_version not in (2,3):
         raise ReaderDiagnostic('Unsupported catalogue protocol.')
     try:
@@ -55,8 +55,8 @@ def client(origin, credential, opener=None, *, schema_version=2):
     def request(action, params=None, nonce=None):
         if schema_version==3:
             params=dict(params or {})
-            if action=='playback-probe':
-                if set(params)!={'channel','video'} or not CHANNEL_ID.fullmatch(params['channel']) or not VIDEO_ID.fullmatch(params['video']) or not isinstance(nonce,str) or not BEARER.fullmatch(nonce):
+            if action=='playback-probe' or (action=='playback-grant' and allow_grant is True):
+                if set(params)!={'channel','video'} or not isinstance(params['channel'],str) or not isinstance(params['video'],str) or not CHANNEL_ID.fullmatch(params['channel']) or not VIDEO_ID.fullmatch(params['video']) or not isinstance(nonce,str) or not BEARER.fullmatch(nonce):
                     raise ReaderDiagnostic('Invalid diagnostic selection.')
             else:
                 if action not in ('channels','wall') or nonce is not None:
