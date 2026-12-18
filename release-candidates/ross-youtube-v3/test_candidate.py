@@ -344,6 +344,40 @@ class ResolverIdentityTests(unittest.TestCase):
         self.assertFalse(verified_response(valid, V+'x', A))
         self.assertFalse(verified_response(valid, V, A+'x'))
 
+class ProtectedPreparationTests(unittest.TestCase):
+    def test_preparation(self):
+        from youtube_protected_prepare import prepare
+        for failure in (None, 'denied', 'changed', 'expired', 'profile', 'resolver', 'second_denied'):
+            now = [100.]
+            profile = ['ross']
+            calls = []
+            resolved = []
+            def request(action, params, nonce):
+                calls.append(action)
+                self.assertEqual(params, {'channel': A, 'video': V})
+                if failure == 'expired' and len(calls) == 2:
+                    now[0] += 15
+                return {'probeOnly': False, 'authorized': failure != 'denied' and not (failure == 'second_denied' and len(calls) == 2),
+                        'channelId': A, 'videoId': V, 'nonce': nonce,
+                        'policyVersion': 8 if failure == 'changed' and len(calls) == 2 else 7,
+                        'issuedAt': 1000, 'expiresAt': 16000}
+            request.schema_version = 3
+            def resolve(channel, video):
+                resolved.append((channel, video))
+                if failure == 'profile':
+                    profile[0] = 'cricky'
+                if failure == 'resolver':
+                    raise ValueError('unavailable')
+                return 'opaque-test-source'
+            result = prepare(A, V, lambda: profile[0], request, resolve, lambda: now[0])
+            self.assertEqual(result is not None, failure is None, failure)
+            if failure == 'denied':
+                self.assertFalse(resolved)
+            if result:
+                self.assertEqual(calls, ['playback-grant', 'playback-grant'])
+                self.assertEqual(result['deadline'], 115.)
+                self.assertEqual(result['version'], 7)
+
 if __name__=='__main__':unittest.main()
 
 
