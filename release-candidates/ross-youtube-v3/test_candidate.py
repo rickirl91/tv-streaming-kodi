@@ -397,7 +397,7 @@ class VerifiedStreamTests(unittest.TestCase):
                 def request(self, **kwargs):
                     return response
                 def load_stream_info(self, **kwargs):
-                    self.request(error_title='Player request failed')
+                    self.request(error_title='Player request failed', has_auth=False)
                     if failure == 'error':
                         raise RuntimeError()
                     return [], {}
@@ -492,6 +492,35 @@ class PlaybackOwnerTests(unittest.TestCase):
                     self.assertNotIn('stop',calls)
                 else:
                     self.assertIn('stop',calls)
+
+class SelectionReadinessTests(unittest.TestCase):
+    def test_readiness_and_one_use(self):
+        from youtube_selection import heartbeat, submit, Mailbox, READY
+        class Window:
+            def __init__(self):self.props={}
+            def setProperty(self,k,v):self.props[k]=v
+            def getProperty(self,k):return self.props.get(k,'')
+            def clearProperty(self,k):self.props.pop(k,None)
+        w=Window()
+        now=[100.]
+        clock=lambda:now[0]
+        profile=lambda:'ross'
+        root=object()
+        guard=lambda:root
+        channel='UC'+'a'*22
+        video='b'*11
+        mailbox=Mailbox(w,profile,clock)
+        self.assertFalse(submit(w,channel,video,guard,root,clock))
+        heartbeat(w,clock)
+        self.assertFalse(submit(w,channel,video,lambda:None,root,clock))
+        self.assertTrue(submit(w,channel,video,guard,root,clock))
+        self.assertEqual(mailbox.take(),(channel,video))
+        self.assertIsNone(mailbox.take())
+        now[0]+=3
+        self.assertFalse(submit(w,channel,video,guard,root,clock))
+        heartbeat(w,clock)
+        w.clearProperty(READY)
+        self.assertFalse(submit(w,channel,video,guard,root,clock))
 
 if __name__=='__main__':unittest.main()
 
