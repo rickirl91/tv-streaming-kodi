@@ -378,6 +378,39 @@ class ProtectedPreparationTests(unittest.TestCase):
                 self.assertEqual(result['deadline'], 115.)
                 self.assertEqual(result['version'], 7)
 
+class VerifiedStreamTests(unittest.TestCase):
+    def test_adapter(self):
+        from youtube_resolver_adapter import resolve_client
+        url = 'https://rr1.googlevideo.com/videoplayback?test=1'
+        for failure in (None, 'identity', 'host', 'manifest', 'auth', 'profile', 'error'):
+            response = {'videoDetails': {'videoId': V, 'channelId': A},
+                        'playabilityStatus': {'status': 'OK'},
+                        'streamingData': {'formats': [{'itag':18,'mimeType':'video/mp4; codecs="avc1, mp4a"','url':url}]}}
+            if failure == 'identity':
+                response['videoDetails']['channelId'] = B
+            if failure == 'host':
+                response['streamingData']['formats'][0]['url'] = 'https://googlevideo.com.example.invalid/videoplayback?test=1'
+            if failure == 'manifest':
+                response['streamingData'] = {'hlsManifestUrl':url}
+            class Client:
+                logged_in = failure == 'auth'
+                def request(self, **kwargs):
+                    return response
+                def load_stream_info(self, **kwargs):
+                    self.request(error_title='Player request failed')
+                    if failure == 'error':
+                        raise RuntimeError()
+                    return [], {}
+            client = Client()
+            original = client.request
+            checks = []
+            def guard():
+                checks.append(True)
+                if failure == 'profile' and len(checks) > 2:
+                    raise RuntimeError()
+            self.assertEqual(resolve_client(client,A,V,guard),url if failure is None else None,failure)
+            self.assertEqual(client.request,original)
+
 if __name__=='__main__':unittest.main()
 
 
