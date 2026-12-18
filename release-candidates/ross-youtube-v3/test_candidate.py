@@ -411,6 +411,45 @@ class VerifiedStreamTests(unittest.TestCase):
             self.assertEqual(resolve_client(client,A,V,guard),url if failure is None else None,failure)
             self.assertEqual(client.request,original)
 
+class SessionTests(unittest.TestCase):
+    def test_expiry_and_source(self):
+        from youtube_session import Session
+        for failure in ('expiry','source','playlist','profile'):
+            now=[100.]
+            profile=['ross']
+            stopped=[]
+            session=Session(lambda:profile[0],lambda:stopped.append(True),lambda:now[0])
+            self.assertTrue(session.arm({'channel':A,'video':V,'source':'test','version':7,'deadline':115.}))
+            self.assertTrue(session.poll('test'))
+            if failure=='expiry': now[0]=115.
+            if failure=='profile': profile[0]='cricky'
+            self.assertFalse(session.poll('other' if failure=='source' else 'test',failure=='playlist'))
+            self.assertEqual(stopped,[True])
+            self.assertIsNone(session.ticket)
+    def test_late_renewal(self):
+        from youtube_session import Session
+        from threading import Event
+        now=[100.]
+        stopped=[]
+        release=Event()
+        session=Session(lambda:'ross',lambda:stopped.append(True),lambda:now[0])
+        self.assertTrue(session.arm({'channel':A,'video':V,'source':'test','version':7,'deadline':115.}))
+        def request(action,params,nonce):
+            release.wait(2)
+            return {'probeOnly':False,'authorized':True,'channelId':A,'videoId':V,'nonce':nonce,'policyVersion':7,'issuedAt':1000,'expiresAt':16000}
+        try:
+            now[0]=110.
+            self.assertTrue(session.renew(request))
+            self.assertFalse(session.renew(request))
+            now[0]=115.
+            self.assertFalse(session.poll('test'))
+            release.set()
+            self.assertFalse(session.poll('test'))
+            self.assertIsNone(session.ticket)
+            self.assertEqual(stopped,[True])
+        finally:
+            release.set()
+
 if __name__=='__main__':unittest.main()
 
 
