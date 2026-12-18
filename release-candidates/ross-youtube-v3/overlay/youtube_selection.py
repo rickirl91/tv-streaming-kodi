@@ -46,3 +46,26 @@ class Mailbox:
             return item['channel'], item['video']
         except (ValueError, TypeError, KeyError):
             return None
+
+READY = PROPERTY + '.Ready'
+
+
+def heartbeat(window, clock=time.monotonic):
+    window.setProperty(READY, str(clock()))
+
+
+def available(window, clock=time.monotonic):
+    try:
+        return 0 <= clock()-float(window.getProperty(READY)) <= 2
+    except (ValueError, TypeError):
+        return False
+
+
+def submit(window, channel, video, guard, root, clock=time.monotonic):
+    if guard()!=root or not available(window, clock):
+        return False
+    payload = encode(channel, video, clock)
+    if guard()!=root or not available(window, clock):
+        return False
+    window.setProperty(PROPERTY, payload)
+    return True
