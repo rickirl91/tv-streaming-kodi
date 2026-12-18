@@ -67,6 +67,14 @@ def request_for(master):
     return client(data['origin'], data['reader'], schema_version=data.get('schemaVersion',2))
 
 
+def protected_request_for(master):
+    """Service-only grant transport; never fall back to the preview protocol."""
+    data = json.loads(core.read(master, CONFIG))
+    if type(data.get('schemaVersion')) is not int or data['schemaVersion'] != 3:
+        raise ValueError('Protected playback requires schema 3')
+    return client(data['origin'], data['reader'], schema_version=3, allow_grant=True)
+
+
 def favourites(root):
     raw = core.read(root, FAVOURITES)
     if raw is None:
