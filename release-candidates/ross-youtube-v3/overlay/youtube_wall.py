@@ -212,7 +212,10 @@ class YouTubeWall(xbmcgui.WindowXMLDialog):
             v=self.selected()
             if not v:return
             if getattr(self.request,'schema_version',2)==3:
-                xbmcgui.Dialog().ok('YouTube','Playback stays disabled during catalogue preview.');return
+                from youtube_selection import submit
+                if not submit(xbmcgui.Window(10000),v['channel'],v['id'],ross_context,self.root):
+                    xbmcgui.Dialog().ok('YouTube','Protected playback is unavailable.')
+                return
             channels=y.current_channels(self.request,self.root,ross_context)
             if v['channel'] not in channels or not y.verify_selection(self.request,v['channel'],v['id']) or ross_context()!=self.root:
                 self.load_first();return
