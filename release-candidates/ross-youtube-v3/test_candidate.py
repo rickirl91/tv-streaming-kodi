@@ -314,6 +314,36 @@ class PlaybackGrantTests(unittest.TestCase):
         self.assertIsNotNone(grant.begin(A,V))
         grant.cancel()
         self.assertFalse(grant.consume({}))
+class ResolverIdentityTests(unittest.TestCase):
+    def test_provider_identity(self):
+        from youtube_identity import verified_response
+        from copy import deepcopy
+        valid = {'videoDetails': {'videoId': V, 'channelId': A},
+                 'playabilityStatus': {'status': 'OK'},
+                 'streamingData': {'formats': [{}]}}
+        self.assertTrue(verified_response(valid, V, A))
+        for section, key, value in (
+            ('videoDetails', 'videoId', B),
+            ('videoDetails', 'videoId', None),
+            ('videoDetails', 'channelId', B),
+            ('videoDetails', 'channelId', None),
+            ('videoDetails', 'isLive', True),
+            ('videoDetails', 'isLiveContent', True),
+            ('videoDetails', 'isPrivate', True),
+            ('playabilityStatus', 'status', 'ERROR'),
+            ('playabilityStatus', 'desktopLegacyAgeGateReason', 'restricted'),
+        ):
+            response = deepcopy(valid)
+            response[section][key] = value
+            self.assertFalse(verified_response(response, V, A), key)
+        for section in valid:
+            response = deepcopy(valid)
+            response.pop(section)
+            self.assertFalse(verified_response(response, V, A), section)
+        self.assertFalse(verified_response(None, V, A))
+        self.assertFalse(verified_response(valid, V+'x', A))
+        self.assertFalse(verified_response(valid, V, A+'x'))
+
 if __name__=='__main__':unittest.main()
 
 
