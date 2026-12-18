@@ -11,6 +11,8 @@ def resolve_client(client, channel, video, guard):
     original = client.request
     def observe(*args, **kwargs):
         guard()
+        if kwargs.get('has_auth') is not False:
+            raise ValueError('Unverified anonymous request')
         response = original(*args, **kwargs)
         guard()
         if kwargs.get('error_title') == 'Player request failed':
