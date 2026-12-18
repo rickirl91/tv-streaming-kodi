@@ -374,7 +374,11 @@ def list_view(handle,query,root,master,guard,gui,plugin):
     if section=='continue' and not args:return True
     if section=='info' and view=='browse' and set(args)=={'channel','video'}:
         if args['channel'] not in channels or not VIDEO_ID.fullmatch(args['video']):return False
-        if verify_selection(request,args['channel'],args['video']) and guard()==root:gui.Dialog().ok('YouTube','Playback stays disabled. Use the context menu to manage favourites.')
+        if schema==3:
+            from youtube_selection import submit
+            if not submit(gui.Window(10000),args['channel'],args['video'],guard,root):
+                gui.Dialog().ok('YouTube','Protected playback is unavailable.')
+        elif verify_selection(request,args['channel'],args['video']) and guard()==root:gui.Dialog().ok('YouTube','Playback stays disabled. Use the context menu to manage favourites.')
         return True
     if section=='channels' and not args:
         if schema==3 and view=='home' and channels:
