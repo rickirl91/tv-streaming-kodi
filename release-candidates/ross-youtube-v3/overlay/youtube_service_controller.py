@@ -3,7 +3,7 @@ True means this controller owns the current playback check, not a global bypass.
 Requires explicitly configured trusted resolver and grant reader.
 """
 import time
-from youtube_selection import Mailbox
+from youtube_selection import Mailbox, heartbeat, READY
 from youtube_service_prepare import Preparation
 from youtube_native_player import NativePlayer
 from youtube_session import Session
@@ -12,6 +12,8 @@ from youtube_session import Session
 class Controller:
     def __init__(self, window, player, kodi, profile, request, resolver, clock=time.monotonic):
         self.profile, self.request, self.resolver, self.clock = profile, request, resolver, clock
+        self.window = window
+        window.clearProperty(READY)
         self.mailbox = Mailbox(window, profile, clock)
         self.preparation = Preparation(profile, clock)
         self.native = NativePlayer(player, kodi, profile)
@@ -20,6 +22,7 @@ class Controller:
         self.start_deadline = 0
 
     def close(self):
+        self.window.clearProperty(READY)
         self.preparation.cancel()
         self.session.close()
         self.started = False
@@ -30,6 +33,7 @@ class Controller:
             if self.profile() != 'ross':
                 self.close()
                 return False
+            heartbeat(self.window, self.clock)
             if self.session.ticket is not None:
                 ticket = self.session.ticket
                 if self.clock() >= ticket['deadline']:
