@@ -36,6 +36,26 @@ def build():
         if source.count(before)!=1:raise ValueError('Unexpected watchdog source')
         source=source.replace(before,after)
     entries[watchdog]=source.encode('utf-8')
+    directory=PREFIX+'directory.py'
+    source=entries[directory].decode('utf-8')
+    anchor='def main(handle,query):\n'
+    if source.count(anchor)!=1:raise ValueError('Unexpected directory source')
+    source=source.replace(anchor,anchor+''' if query.startswith('?youtube-select='):
+  ok=False
+  try:
+   from youtube_selection import encode, PROPERTY
+   root=ross_context()
+   q=parse_qs(query[1:],strict_parsing=True,max_num_fields=2)
+   if set(q)!={'youtube-select','channel'} or any(len(v)!=1 for v in q.values()):raise ValueError('Invalid selection')
+   payload=encode(q['channel'][0],q['youtube-select'][0])
+   if ross_context()!=root:raise ValueError('Profile changed')
+   xbmcgui.Window(10000).setProperty(PROPERTY,payload)
+   ok=True
+  except Exception:pass
+  finally:xbmcplugin.endOfDirectory(handle,succeeded=ok,cacheToDisc=False)
+  return
+''')
+    entries[directory]=source.encode('utf-8')
     for name,value in entries.items():
         if name.endswith('.py'):ast.parse(value,filename=name)
         if name.endswith('.xml'):ET.fromstring(value)
