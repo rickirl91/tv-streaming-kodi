@@ -132,8 +132,10 @@ class Candidate(unittest.TestCase):
                     self.assertEqual(z.read(build.PREFIX+name),old.read(build.PREFIX+name))
                 self.assertIn(b'Compare cloud catalogue (read-only)',z.read(build.PREFIX+'default.py'))
                 self.assertIn(b'Supervised local media source proof',z.read(build.PREFIX+'default.py'))
+                self.assertIn(b'Import full cloud catalogue (parent review)',z.read(build.PREFIX+'default.py'))
+                self.assertIn(build.PREFIX+'ross_media_adopt.py',z.namelist())
                 self.assertEqual(z.read(build.PREFIX+'resources/media/source-test.mp4'),(build.HERE/'fixture'/'source-test.mp4').read_bytes())
-                self.assertIn(b'0.5.44~rc1',z.read(build.PREFIX+'addon.xml'))
+                self.assertIn(b'0.5.45~rc1',z.read(build.PREFIX+'addon.xml'))
     def test_catalogue_schema_and_headers(self):
         b=body([item(),item('tv',456)]);s=m.validate_catalogue(b,NOW,headers(b));self.assertEqual(len(cat.visible(s,now=NOW)),2)
         self.assertEqual(s['items'][0]['title'],item()['title']);self.assertNotIn('checked_at',s['items'][0]);h=headers(b);h['ETag']='"wrong"'
