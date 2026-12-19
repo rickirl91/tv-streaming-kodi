@@ -1,0 +1,25 @@
+name: Verify PETFLIX family switch compatibility
+on:
+  push:
+    branches: [ross-media-cloud-candidate]
+    paths:
+      - 'release-candidates/family-switch-compat/**'
+      - '.github/workflows/verify-family-switch-compat.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python release-candidates/family-switch-compat/test_candidate.py
+      - run: cd release-candidates/family-switch-compat/installers && sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petflix-family-switch-0.1.8
+          path: release-candidates/family-switch-compat/build/*.zip
+          if-no-files-found: error

@@ -1,0 +1,2 @@
+f89c14e612bab3b1d7dd8477c62e320693c4f984de80d7614fd1ea3188dc875f  script.tvstreaming.switchroute-0.1.8.zip
+41bda28614e7b8c841d81d4415832cc2775b128e7f9234990756717b1b21c268  script.tvstreaming.switchselector-0.1.8.zip
