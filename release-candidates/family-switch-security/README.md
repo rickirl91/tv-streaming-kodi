@@ -1,0 +1,13 @@
+# PETFLIX family switching 0.1.9 — supervised security candidate
+
+Xbox 19 December: 0.1.8 compatibility report proves installed Skin Variables 2.3.21, AF3 3.7.3, native window 0.1.6 and Cricky guarded route. Native login configuration passed. Ross/Ria native configuration requires review, Ross Power route unverified, Ria saved Power not found. Ross existing read-only parental audit showed Programs unlocked and media database editing REVIEW. Do not infer either child is safe from native flags alone.
+
+Changes:
+- Fixed, field-specific read-only child audit (no PIN or registry dump), initialized profile and separate Database folder requirements.
+- Guarded child Power menu planner accepts reviewed AF3 default or exact saved action shapes, removes only exact default File Manager and Favourites entries, rejects unknown or ambiguous actions/fields. Missing saved menu requires exact installed AF3 3.7.3 default fingerprint. Fixture is the default Power menu from jurialmunkey/skin.arctic.fuse.3 commit cdac3a643e013c51e4f6bb4fbc6fd79fd59a8201, shortcuts/skinvariables-shortcut-powermenu.json.
+- Cricky-only inactive child repair saves exact original menu and skin rebuild timestamp file, verifies writes, rechecks parent/native state and supports exact rollback; refuses independent edits. Never changes native profile registry, credentials, locks, databases or adult menus.
+- Selector entry remains closed unless native config and saved guarded Power menu pass. Effective generated menu and access control need supervised acceptance. Reviewed native XML and 0.1.6 rollback unchanged. No playback changes.
+
+Install selector then route from Cricky. Open route > Compatibility and native security report. Use native Kodi settings under parent supervision to correct only reviewed lock mismatches (Programs and media info editing in Ross; other flags according to report). Do not change PIN login mode, profile directory or database/source separation. Repair child Power menu (reviewed actions only) for Ross first. If unknown action or uninitialized profile, stop and inspect, not force. Apply native trial window only after reviewed checks. Fully quit and reopen Kodi; test Ross entry and exit, denied adult PIN, blocked Settings/File Manager/Programs/Add-ons, protected browsing. Do not activate Ria until separately initialized and accepted. Restore child checkpoint if needed, before independent changes to the saved files; native 0.1.6 rollback retained. Changes to live child settings after profile use may require manual rollback review.
+
+No child playback, content policy, live cloud configuration or auto-update manifest changed.
