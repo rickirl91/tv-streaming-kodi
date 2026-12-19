@@ -1,0 +1,117 @@
+import sys,tempfile,unittest,json,zipfile,ast
+from pathlib import Path
+from unittest.mock import Mock,patch
+sys.path.insert(0,str(Path(__file__).parent/'plugin.video.tvstreaming.ria'))
+import catalogue as c,layout as l,directory as d,artwork as a
+class Test(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name)/'Ria';self.root.mkdir()
+        self.power=self.root/l.NODE/'skinvariables-shortcut-powermenu.json'
+        self.power.parent.mkdir(parents=True);self.power.write_bytes(b'preserved Power')
+        p=self.root/l.SKIN;p.parent.mkdir(parents=True);p.write_text('<settings><setting id="unrelated">keep</setting></settings>')
+        self.guard=Mock();self.data=c.selected(['ms-rachel','peppa-pig','puffin-rock'],{'peppa-pig':'/poster.jpg'})
+    def test_seed_catalogue(self):
+        self.assertIn('ms-rachel',c.DEFAULT);self.assertIn('peppa-pig',c.DEFAULT)
+        self.assertEqual(c.decode(c.encode(self.data)),self.data)
+        self.assertEqual(c.shown(self.data,'learning'),('ms-rachel',))
+        self.assertEqual(c.shown(self.data,'adventures'),('peppa-pig',))
+        self.assertEqual(c.shown(self.data,'gentle'),('puffin-rock',))
+        with self.assertRaises(ValueError):c.title(self.data,'bluey')
+    def test_policy_no_credentials_or_playback(self):
+        for extra in ({'token':'abc'},{'playback':True},{'profile':'Ross'},{'visible':['unknown']},{'visible':['ms-rachel','ms-rachel']},{'art':{'peppa-pig':'https://external.test/a.png'}},{'art':{'bluey':'/poster.jpg'}}):
+            with self.assertRaises(ValueError):c.validate(dict(self.data,**extra))
+    def test_route_strict(self):
+        self.assertEqual(d.parse('?group=learning&view=home'),('group','learning'))
+        self.assertEqual(d.parse('?title=peppa-pig'),('title','peppa-pig'))
+        for v in ('?play=1','?setup=1','?group=all&url=abc','?group=all&group=learning','?title=peppa-pig&view=home','?title=unknown','?group=all&view=adult','?q=peppa'):
+            with self.assertRaises(ValueError):d.parse(v)
+    def test_artwork_exact_nonadult_identity(self):
+        good={'id':1,'name':'Peppa Pig','first_air_date':'2004-01-01','adult':False,'poster_path':'/poster.jpg'}
+        res={'page':1,'total_pages':1,'results':[good]}
+        self.assertEqual(c.match_art('peppa-pig',res),'/poster.jpg')
+        for change in ({'name':'Peppa Pig movie'},{'first_air_date':'2025-01-01'},{'adult':True},{'adult':None},{'poster_path':'/../secret.jpg'}):
+            self.assertIsNone(c.match_art('peppa-pig',dict(res,results=[dict(good,**change)])))
+        self.assertIsNone(c.match_art('peppa-pig',dict(res,results=[good,dict(good,id=2)])))
+        self.assertIsNone(c.match_art('peppa-pig',dict(res,total_pages=2)))
+    def test_layout_only_ria_files(self):
+        old,new=l.plan(self.root,self.data,'2026-12-19_19:00:00')
+        self.assertEqual(set(new),l.ALLOWED)
+        self.assertNotIn(l.NODE+'skinvariables-shortcut-powermenu.json',new)
+        self.assertIn(b'keep',new[l.SKIN])
+        self.assertNotIn(b'plugin.video.tvstreaming.curated',new[l.node('homewidgets')])
+        self.assertIn(b'group=learning',new[l.node('homewidgets')])
+        self.assertEqual(json.loads(new[l.node('hubs')]),[])
+        self.assertTrue(l.apply(self.root,old,new,self.guard))
+        self.assertEqual(self.power.read_bytes(),b'preserved Power')
+        self.assertEqual(c.decode((self.root/l.POLICY).read_bytes()),self.data)
+        l.restore(self.root,self.guard)
+        for k,b in old.items():self.assertEqual(l.read(self.root/k),b)
+        self.assertEqual(self.power.read_bytes(),b'preserved Power')
+    def test_restore_refuses_unrelated_edit(self):
+        old,new=l.plan(self.root,self.data,l.stamp());l.apply(self.root,old,new,self.guard)
+        (self.root/l.SKIN).write_text('<settings>newer</settings>')
+        with self.assertRaises(ValueError):l.restore(self.root,self.guard)
+        self.assertTrue(l.checkpoint_path(self.root).exists())
+        self.assertEqual((self.root/l.POLICY).read_bytes(),new[l.POLICY])
+    def test_stale_plan_no_write(self):
+        old,new=l.plan(self.root,self.data,l.stamp());(self.root/l.SKIN).write_text('<settings/>')
+        with self.assertRaises(ValueError):l.apply(self.root,old,new,self.guard)
+        self.assertFalse(l.checkpoint_path(self.root).exists())
+    def test_no_unknown_dest_or_symlink(self):
+        with self.assertRaises(ValueError):l.target(self.root,'profiles/Ross/profiles.xml')
+        p=self.root/l.node('homewidgets');p.symlink_to(self.power)
+        with self.assertRaises(ValueError):l.plan(self.root,self.data,l.stamp())
+    def test_alternate_namespace_refused(self):
+        (self.root/l.SKIN).write_text('<settings><setting id="skinvariables.skinuser">alternate</setting></settings>')
+        with self.assertRaises(ValueError):l.plan(self.root,self.data,l.stamp())
+    def test_update_and_restore_selection_is_independent(self):
+        old,new=l.plan(self.root,self.data,l.stamp());l.apply(self.root,old,new,self.guard)
+        policy=l.read(self.root/l.POLICY);widget=l.read(self.root/l.node('homewidgets'))
+        next_data=c.selected(['bluey'])
+        self.assertTrue(l.update_policy(self.root,policy,next_data,self.guard))
+        self.assertEqual(c.decode(l.read(self.root/l.POLICY)),next_data)
+        self.assertEqual(l.read(self.root/l.node('homewidgets')),widget)
+        self.assertTrue(l.restore_selection(self.root,self.guard))
+        self.assertEqual(c.decode(l.read(self.root/l.POLICY)),self.data)
+        l.restore(self.root,self.guard)
+        self.assertEqual(self.power.read_bytes(),b'preserved Power')
+    def test_routing_runtime(self):
+        import types
+        old,new=l.plan(self.root,self.data,l.stamp());l.apply(self.root,old,new,self.guard)
+        ctx=types.SimpleNamespace(ria=lambda:self.root,parent=Mock(),rpc=lambda *args:{'label':'Ria'})
+        gui=Mock();plugin=Mock()
+        with patch.dict(sys.modules,{'context':ctx,'xbmcgui':gui,'xbmcplugin':plugin}):
+            d.run(1,'?group=learning&view=home')
+            self.assertEqual(plugin.addDirectoryItem.call_count,1)
+            self.assertEqual(gui.ListItem.call_args.kwargs['label'],'Ms. Rachel')
+            gui.ListItem.return_value.setProperty.assert_called_with('IsPlayable','false')
+            plugin.endOfDirectory.assert_called_with(1,succeeded=True,cacheToDisc=False)
+            d.run(1,'?setup=1')
+            plugin.endOfDirectory.assert_called_with(1,succeeded=False,cacheToDisc=False)
+            ctx.parent.assert_not_called()
+            d.run(1,'?title=bluey')
+            gui.Dialog.assert_not_called()
+            d.run(1,'?title=peppa-pig')
+            gui.Dialog.return_value.textviewer.assert_called_once()
+            self.assertFalse(plugin.setResolvedUrl.called)
+    def test_source_has_no_playback_dispatch(self):
+        root=Path(__file__).parent/'plugin.video.tvstreaming.ria'
+        for file in ('directory.py','parent.py','catalogue.py','layout.py','artwork.py'):
+            s=(root/file).read_text();ast.parse(s)
+            for forbidden in ('setResolvedUrl','Player().play','PlayMedia(','plugin://plugin.video.youtube','plugin://plugin.video.tmdbmovies'):
+                self.assertNotIn(forbidden,s)
+    def test_missing_art_credential_safely_falls_back(self):
+        self.assertEqual(a.collect(self.root,('peppa-pig',),{},self.guard,lambda:False,lambda *args:None),{})
+    def test_rollback_after_write_failure(self):
+        old,new=l.plan(self.root,self.data,l.stamp());orig=l.atomic
+        failures=[]
+        def atomic(p,b):
+            if p==self.root/l.node('homewidgets') and not failures:
+                failures.append(True);raise OSError('fixture')
+            orig(p,b)
+        with patch.object(l,'atomic',side_effect=atomic):
+            with self.assertRaises(OSError):l.apply(self.root,old,new,self.guard)
+        for k,b in old.items():self.assertEqual(l.read(self.root/k),b)
+        self.assertEqual(self.power.read_bytes(),b'preserved Power')
+if __name__=='__main__':unittest.main(verbosity=2)

@@ -1,0 +1,6 @@
+<addon id="plugin.video.tvstreaming.ria" name="PETFLIX Ria" version="0.1.0" provider-name="TV Streaming">
+  <requires><import addon="xbmc.python" version="3.0.0" /></requires>
+  <extension point="xbmc.python.pluginsource" library="directory.py"><provides>video</provides></extension>
+  <extension point="xbmc.python.script" library="parent.py" />
+  <extension point="xbmc.addon.metadata"><summary lang="en_GB">Ria's parent-selected show catalogue</summary><description lang="en_GB">Independent, non-playable preschool catalogue and reversible active-home layout preview. No adult credentials, playback, or authorization transfer.</description><platform>all</platform><license>MIT</license></extension>
+</addon>
