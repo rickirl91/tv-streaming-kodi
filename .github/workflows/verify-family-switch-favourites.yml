@@ -1,0 +1,29 @@
+name: Verify PETFLIX targeted Favourites removal
+on:
+  push:
+    branches: [ross-media-cloud-candidate]
+    paths:
+      - 'release-candidates/family-switch-favourites/**'
+      - '.github/workflows/verify-family-switch-favourites.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python release-candidates/family-switch-compat/test_candidate.py
+      - run: python release-candidates/family-switch-security/test_candidate.py
+      - run: python release-candidates/family-switch-menu-recovery/test_candidate.py
+      - run: python release-candidates/family-switch-preserve/test_candidate.py
+      - run: python release-candidates/family-switch-favourites/test_candidate.py
+      - run: cd release-candidates/family-switch-favourites/installers && sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petflix-targeted-favourites-0.1.12
+          path: release-candidates/family-switch-favourites/installers/*.zip
+          if-no-files-found: error

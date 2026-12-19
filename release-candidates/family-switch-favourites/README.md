@@ -1,0 +1,7 @@
+# PETFLIX 0.1.12 — remove only Favourites / repair Switch User
+
+Xbox 19 December: 0.1.11 report showed Ross four rows: Favourites unreviewed route, File Manager reviewed, Switch User reviewed, Power action reviewed. After parent updates Favourites still reported unreviewed; preserve the rest of the menu. The parent confirmed prior Settings PIN test works.
+
+Route-only update; keep Selector 0.1.11. Adds an explicit parent-confirmed option that removes exactly one native Favourites row with the reviewed label, path, empty target, valid metadata and no nested nodes. Then invokes the existing strict single-switch planner; any additional unknown, duplicate or unsafe row blocks all changes. The unchanged 0.1.11 selector must accept the resulting menu. Other entry labels, icons, settings, order and native locks are untouched; exact original menu and rebuild setting saved, verified and rollback supported. No reset, no creation of a missing menu, no weakening of profile locks or playback restrictions.
+
+From Cricky install Switch Route 0.1.12, select "Remove only Favourites and repair Switch User", Ross, confirm. Run Compatibility and native security report: Ross menu should show guarded route, native security PASS required, selector 0.1.11. Install/upgrade native selector trial and restart only if prerequisites pass; supervised native PIN/cancel, child exit, catalogue and other security checks remain required. Do not change Ria yet. No runtime Xbox acceptance implied by unit tests.
