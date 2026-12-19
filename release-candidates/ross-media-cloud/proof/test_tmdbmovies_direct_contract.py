@@ -1,6 +1,6 @@
 import io,json,unittest,zipfile
 from urllib.parse import parse_qs,urlsplit
-from tmdbmovies_direct_contract import contract,render,inspect,matching_dispatch,literal_dispatch_anchors
+from tmdbmovies_direct_contract import contract,render,inspect,matching_dispatch,literal_dispatch_anchors,route_shape,param_read_anchors
 BASE='plugin://plugin.video.tmdbmovies/'
 MOV=BASE+'?action=play_movie&tmdb_id={tmdb}&title={title}'
 EP=BASE+'?action=play_episode&tmdb_id={tmdb}&season={season}&episode={episode}'
@@ -43,6 +43,53 @@ class Tests(unittest.TestCase):
         self.assertEqual(matching_dispatch(code,{'play_movie'}),[('play_movie',1)])
         c,_=contract(MOV,'movie')
         self.assertEqual(literal_dispatch_anchors(code,[c]),[('action',1)])
+    def test_documented_movie_and_episode_id_semantics(self):
+        c,status=contract(MOV.replace('{tmdb}','{id}'),'movie')
+        self.assertEqual(status,'DIRECT_ID_CANDIDATE')
+        self.assertIn('tmdb_id=123',render(c,{'tmdb':123,'title':'fixture'}))
+        self.assertEqual(contract(EP.replace('{tmdb}','{id}'),'episode')[1],'AMBIGUOUS_PROVIDER_ID')
+        self.assertEqual(contract(EP.replace('{tmdb}','{eptmdb}'),'episode')[1],'AMBIGUOUS_PROVIDER_ID')
+        self.assertEqual(contract(EP.replace('{tmdb}','{tvdb}'),'episode')[1],'AMBIGUOUS_PROVIDER_ID')
+    def test_documented_encoding_preserves_exact_title_and_id(self):
+        for suffix,expected in [('_url','A%20%2B%20B%20%26%20C'),('_url+','A+%2B+B+%26+C')]:
+            c,status=contract(MOV.replace('{title}','{title'+suffix+'}'),'movie')
+            self.assertEqual(status,'DIRECT_ID_CANDIDATE')
+            route=render(c,{'tmdb':42,'title':'A + B & C'})
+            self.assertIn('title='+expected,route)
+            self.assertEqual(parse_qs(urlsplit(route).query)['title'],['A + B & C'])
+        c,status=contract(EP+'&title={showname_url}&year={showyear}','episode')
+        self.assertEqual(status,'DIRECT_ID_CANDIDATE')
+        route=render(c,{'tmdb':42,'season':1,'episode':2,'showname':'A + B','showyear':2024})
+        self.assertEqual(parse_qs(urlsplit(route).query)['title'],['A + B'])
+    def test_unreviewed_variables_and_static_secondary_identity_stay_held(self):
+        for media,route in [('movie',MOV.replace('{title}','{title_escaped}')),
+                            ('movie',MOV.replace('{title}','{poster_url}')),
+                            ('movie',MOV.replace('{title}','{secret_key}')),
+                            ('movie',MOV+'&episode_id=42'),('movie',MOV+'&imdb_id=tt1234567'),
+                            ('movie',MOV.replace('play_movie','play_episode')),
+                            ('episode',EP+'&movie_id={tmdb}'),('episode',EP.replace('{episode}','{episode_url}'))]:
+            self.assertIsNone(contract(route,media)[0],route)
+    def test_held_template_shape_never_exposes_unknown_names_or_literals(self):
+        raw=BASE+'?action=PRIVATE_ACTION&tmdb_id={tmdb}&title={showname_url+}&SECRET_FIELD={SECRET_VALUE}'
+        shape=route_shape(raw)
+        self.assertIn('title=showname:plus',shape)
+        self.assertIn('tmdb_id=tmdb',shape)
+        for value in ('PRIVATE_ACTION','SECRET_FIELD','SECRET_VALUE','plugin://'):
+            self.assertNotIn(value,shape)
+        self.assertIsNone(contract(raw,'movie')[0])
+    def test_custom_placeholder_substitution_is_not_trusted(self):
+        f=io.BytesIO()
+        with zipfile.ZipFile(f,'w') as z:
+            p='userdata/addon_data/plugin.video.themoviedb.helper/players/'
+            z.writestr(p+'a.json',json.dumps({'play_movie':MOV,'substitute':{'tmdb':{'string':'PRIVATE_OVERRIDE'}}}))
+        f.seek(0)
+        with zipfile.ZipFile(f) as z:report='\n'.join(inspect(z))
+        self.assertIn('CUSTOM_SUBSTITUTION_REVIEW',report)
+        self.assertIn('movie distinct direct identity candidates: 0',report)
+        self.assertNotIn('PRIVATE_OVERRIDE',report)
+    def test_installed_param_reads_only(self):
+        code=b"params.get('tmdb_id')\nparams['title']\nother.get('tmdb_id')\nparams.get('PRIVATE_KEY')\n"
+        self.assertEqual(param_read_anchors(code,{'tmdb_id','title'}),[('title',2),('tmdb_id',1)])
     def test_multiple_candidates_report_hold_count(self):
         f=io.BytesIO()
         with zipfile.ZipFile(f,'w') as z:
