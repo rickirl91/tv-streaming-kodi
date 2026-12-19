@@ -61,9 +61,12 @@ class Tests(unittest.TestCase):
         expected[2]['path']=cm.SWITCH
         self.assertEqual(output,expected)
     def test_no_guessing_or_multiple_rows(self):
-        for rows in (ROWS[1:],ROWS+[ROWS[0]], [dict(ROWS[0],label='Other')]+ROWS[1:],
+        for rows in (ROWS[1:],ROWS+[ROWS[0]], [dict(ROWS[0],label='Switch User')]+ROWS[1:],
                      [dict(ROWS[0],target='foo')]+ROWS[1:], [dict(ROWS[0],submenu=[{}])]+ROWS[1:]):
             with self.assertRaises(ValueError):cm.plan(raw(rows),remove_favourites=True)
+    def test_native_action_identity_not_label(self):
+        rows=[dict(r) for r in ROWS];rows[0]['label']='Custom title'
+        self.assertEqual(cm.decode(cm.plan(raw(rows),remove_favourites=True)),cm.decode(cm.plan(raw(ROWS),remove_favourites=True)))
     def test_other_unknown_route_refuses(self):
         rows=[dict(r) for r in ROWS];rows[-1]['path']='RunScript(other)'
         self.menu.write_bytes(raw(rows))

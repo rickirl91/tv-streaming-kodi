@@ -1,1 +1,1 @@
-e63444574207ba829a4a332c7b131b1ab07a865bd651918adc0666a5e612335e  script.tvstreaming.switchroute-0.1.12.zip
+c6547b488e8375a8f2ba46b2ae4709da0dede7b1f91658463be1a43479555a50  script.tvstreaming.switchroute-0.1.12.zip

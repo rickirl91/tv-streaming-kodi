@@ -107,9 +107,8 @@ def plan(raw,allow_default=False,remove_favourites=False):
     if remove_favourites:
         rows=decode(raw)
         matches=[i for i,row in enumerate(rows)
-                 if inspect_row(row)[:2]==('Favourites',('unreviewed route',))
-                 and isinstance(row.get('label'),str)
-                 and row['label'].strip().casefold() in ('$localize[1036]','favourites','favorites')]
+                 if inspect_row(row)[:2]==('Favourites',('unreviewed route',))]
+        # The exact native window action, not the user-facing label, identifies Favourites.
         if len(matches)!=1:
             raise ValueError('Exactly one reviewed Favourites shortcut required. No menu changes.')
         # Only the selected row is removed; every other row must still pass the original validator.
