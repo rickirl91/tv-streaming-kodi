@@ -26,6 +26,7 @@ jobs:
       - run: python release-candidates/ross-media-cloud/proof/test_tmdbmovies_scanner_contract.py
       - run: python release-candidates/ross-media-cloud/proof/test_tmdbmovies_worker_execution.py
       - run: python release-candidates/ross-media-cloud/proof/test_tmdbmovies_exact_backend.py
+      - run: python release-candidates/ross-media-cloud/proof/test_tmdbmovies_source_provenance.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
