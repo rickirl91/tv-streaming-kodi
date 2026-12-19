@@ -12,7 +12,10 @@ def build():
     raw=BASE.read_bytes()
     if hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()!='70312df76174a3a8409ab6dddd0b286d931e667d':
         raise ValueError('Wrong base package')
-    overlays={PREFIX+p.relative_to(HERE/'overlay').as_posix():p.read_bytes() for p in (HERE/'overlay').rglob('*') if p.is_file()}
+    overlays={PREFIX+p.relative_to(HERE/'overlay').as_posix():p.read_bytes()
+              for p in (HERE/'overlay').rglob('*')
+              if p.is_file() and '__pycache__' not in p.relative_to(HERE/'overlay').parts
+              and p.suffix not in ('.pyc', '.pyo')}
     overlays.update({PREFIX+k:v for k,v in assets().items()})
     with zipfile.ZipFile(BASE) as old:
         assert old.testzip() is None
@@ -28,6 +31,31 @@ def build():
     watchdog=PREFIX+'ross_watchdog.py'
     source=entries[watchdog].decode('utf-8')
     for before,after in [
+        ('''        self.started = False
+
+    def onAVStarted(self):
+        with self.started_lock:
+            self.started = True
+
+    def consume_start(self):
+        with self.started_lock:
+            result = self.started
+            self.started = False
+            return result''',
+         '''        self.started = 0
+
+    def onAVStarted(self):
+        with self.started_lock:
+            self.started = min(2, self.started + 1)
+
+    def consume_starts(self):
+        with self.started_lock:
+            result = self.started
+            self.started = 0
+            return result
+
+    def consume_start(self):
+        return bool(self.consume_starts())'''),
         ('def service(request_async=None):','def service(request_async=None, controller_factory=None):'),
         ('    import youtube_dynamic\n','    controller = controller_factory(player) if controller_factory else None\n    import youtube_dynamic\n'),
         ('            active_status(player, watchdog)','            if controller is None or not controller.tick():\n                active_status(player, watchdog)'),
@@ -63,3 +91,4 @@ def build():
     print(OUTPUT.name,hashlib.sha256(OUTPUT.read_bytes()).hexdigest())
     return OUTPUT
 if __name__=='__main__':build()
+

@@ -26,9 +26,14 @@ Outcome examples:
 
 - `SOURCE_MISMATCH`: installed source differs; stop, don't remove pin.
 - `PROVIDER_HTTP_403`, `PROVIDER_DENIED_OR_UNAVAILABLE`, `PROVIDER_RESTRICTED`: provider refusal; no alternate client or stream request.
+- `PROVIDER_BOT_CHECK`, `PROVIDER_LOGIN_REQUIRED`, `PROVIDER_AGE_OR_CONTENT_CHECK`, `PROVIDER_REGION_RESTRICTED`, `PROVIDER_CLIENT_UNSUPPORTED`, `PROVIDER_UNPLAYABLE`, `PROVIDER_ERROR`, `PROVIDER_LIVE_OFFLINE`: allowlisted refusal classes. Text matches (when present) are advisory; raw status, reason and response bodies are never printed. Never circumvent a provider refusal.
 - `IDENTITY_MISMATCH`: no media request.
 - `NO_VERIFIED_PROGRESSIVE_STREAM`: no acceptable direct MP4 in this response; no fallback.
 - `MEDIA_HTTP_403`, `MEDIA_RANGE_UNAVAILABLE`: verified identity but media access failed.
 - `VERIFIED_MEDIA_RANGE`: exact-identity response and bounded progressive media read; not Xbox acceptance, no authorization and no playback.
 
 Keep real provider requests local/supervised, not in GitHub CI. CI uses synthetic media responses, source fixtures and transport tests only. Do not copy raw video response JSON or signed URLs into issues, chats or logs.
+
+## Inactive runtime hardening
+
+The service controller now requires an explicit cheap readiness predicate, schema-v3 reader and counted AV-start callbacks. It clears stale mailbox entries upon handoff, rechecks source immediately after dispatch, rejects multiple start events, cancels stale preparation generations (including observed Ross→adult→Ross transitions), and limits stalled renewal workers to one per session controller. The base local media watchdog retains a Boolean consume_start interface. No startup or grant activation is enabled. The native event and profile-switch behavior must still be verified on Xbox; a profile roundtrip not observed by the service cannot be inferred. Offline CI checks do not publish or upload an obsolete installer.

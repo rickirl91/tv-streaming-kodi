@@ -162,6 +162,24 @@ class ProbeTest(unittest.TestCase):
                 self.assertEqual([], media)
                 self.assertEqual(1, n)
 
+    def test_denial_classification_redacts_provider_reason_and_never_falls_back(self):
+        cases = [
+            ('LOGIN_REQUIRED', 'Sign in to confirm you’re not a bot. ' + SOURCE, 'PROVIDER_BOT_CHECK'),
+            ('LOGIN_REQUIRED', 'Sign in to confirm your age. ' + SOURCE, 'PROVIDER_AGE_OR_CONTENT_CHECK'),
+            ('LOGIN_REQUIRED', SOURCE, 'PROVIDER_LOGIN_REQUIRED'),
+            ('CONTENT_NOT_AVAILABLE_IN_THIS_APP', SOURCE, 'PROVIDER_CLIENT_UNSUPPORTED'),
+            ('UNPLAYABLE', 'Not available in your country. ' + SOURCE, 'PROVIDER_REGION_RESTRICTED'),
+            ('UNPLAYABLE', SOURCE, 'PROVIDER_UNPLAYABLE'),
+            ('UNKNOWN', SOURCE, 'PROVIDER_DENIED_OR_UNAVAILABLE'),
+        ]
+        for status, reason, expected in cases:
+            with self.subTest(status=status):
+                result, _, media, n = self.simulate(provider(playabilityStatus={'status':status,'reason':reason}))
+                self.assertEqual(expected, result)
+                self.assertNotIn(SOURCE, result)
+                self.assertEqual([], media)
+                self.assertEqual(1, n)
+
     def test_live_and_private_fail_closed(self):
         for key in ('isLive', 'isLiveContent', 'isPrivate', 'isAgeRestricted'):
             with self.subTest(key=key):

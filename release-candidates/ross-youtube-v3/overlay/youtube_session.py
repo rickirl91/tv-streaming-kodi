@@ -11,6 +11,7 @@ class Session:
         self.ticket = None
         self.pending = None
         self.replies = SimpleQueue()
+        self.worker = None
 
     def close(self):
         ticket, self.ticket = self.ticket, None
@@ -44,6 +45,9 @@ class Session:
         ticket = self.ticket
         if ticket is None or self.pending is not None:
             return False
+        if self.worker is not None and self.worker.is_alive():
+            self.close()
+            return False
         if not self.tick(ticket['source']):
             return False
         grant = PlaybackGrant(self.profile, self.clock)
@@ -56,6 +60,8 @@ class Session:
         self.pending = (marker, ticket, grant, start)
         def work():
             try:
+                if self.pending is None or self.pending[0] is not marker or self.profile() != 'ross':
+                    return
                 response = request('playback-grant',
                                    {'channel':selection['channel'],'video':selection['video']},
                                    nonce=selection['nonce'])
@@ -63,7 +69,8 @@ class Session:
                 response = None
             self.replies.put((marker, response))
         try:
-            Thread(target=work, daemon=True).start()
+            self.worker = Thread(target=work, daemon=True)
+            self.worker.start()
             return True
         except Exception:
             self.close()
@@ -86,3 +93,4 @@ class Session:
             ticket['deadline'] = start + (response['expiresAt']-response['issuedAt'])/1000
             ticket['version'] = response['policyVersion']
         return self.tick(source, multiple)
+

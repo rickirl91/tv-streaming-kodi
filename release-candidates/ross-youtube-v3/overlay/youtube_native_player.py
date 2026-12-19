@@ -20,7 +20,7 @@ class NativePlayer:
             raise RuntimeError('Player unavailable')
         if self.kodi.PlayList(self.kodi.PLAYLIST_VIDEO).size()>0 or self.kodi.PlayList(self.kodi.PLAYLIST_MUSIC).size()>0:
             raise RuntimeError('Playlist not empty')
-        self.player.consume_start()
+        self.player.consume_starts()
         self.dispatched = True
         self.player.play(source)
 
@@ -28,3 +28,4 @@ class NativePlayer:
         if self.dispatched and self.profile() == 'ross':
             self.player.stop()
         self.dispatched = False
+

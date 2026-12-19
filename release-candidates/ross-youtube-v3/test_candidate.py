@@ -3,7 +3,10 @@ import sys, tempfile, types, unittest, zipfile
 from pathlib import Path
 from build import build, PREFIX
 tmp=tempfile.TemporaryDirectory()
-with zipfile.ZipFile(build()) as z:z.extractall(tmp.name)
+with zipfile.ZipFile(build()) as z:
+    assert not any('__pycache__' in Path(n).parts or Path(n).suffix in ('.pyc','.pyo')
+                   for n in z.namelist()), 'Unexpected compiled Python in candidate'
+    z.extractall(tmp.name)
 sys.path.insert(0,str(Path(tmp.name)/PREFIX))
 core=types.ModuleType('core')
 core.ID='plugin.video.tvstreaming.curated';core.URL='plugin://'+core.ID+'/'
@@ -287,6 +290,8 @@ class SupervisedPackageTests(unittest.TestCase):
         watchdog=(root/'ross_watchdog.py').read_text()
         self.assertIn('Never create a ticket',watchdog)
         self.assertIn('approved_local_file(source)',watchdog)
+        self.assertIn('self.started = min(2, self.started + 1)',watchdog)
+        self.assertIn('return bool(self.consume_starts())',watchdog)
         self.assertNotIn('youtube_parent_observe',watchdog)
 class PlaybackGrantTests(unittest.TestCase):
     def test_single_use_and_fail_closed(self):
@@ -524,6 +529,7 @@ class SelectionReadinessTests(unittest.TestCase):
         self.assertFalse(submit(w,channel,video,guard,root,clock))
 
 if __name__=='__main__':unittest.main()
+
 
 
 

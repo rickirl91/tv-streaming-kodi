@@ -16,11 +16,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python release-candidates/ross-youtube-v3/proof/test_isolated_web_probe.py
+      - run: python release-candidates/ross-youtube-v3/proof/test_controller_safety.py
       - run: python release-candidates/ross-youtube-v3/test_candidate.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Ross-supervised-Xbox-0.5.39-rc1
-          path: release-candidates/ross-youtube-v3/build/plugin.video.tvstreaming.curated-0.5.39~rc1.zip
-          if-no-files-found: error
-          retention-days: 7
+      # Offline builds are not installers for use: production recovery is 0.5.41.
 

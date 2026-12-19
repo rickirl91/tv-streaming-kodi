@@ -131,6 +131,34 @@ def read_bounded(response, limit, guard):
     return bytes(data)
 
 
+def classify_denial(status):
+    """Emit only allowlisted categories, never provider-supplied strings."""
+    code = status.get('status')
+    reason = status.get('reason')
+    # Language is requested as en_US; text classification is advisory only.
+    # Unknown/localized reasons are deliberately not echoed.
+    reason = reason[:512].lower().replace('’', "'") if isinstance(reason, str) else ''
+    if code in ('AGE_CHECK_REQUIRED', 'CONTENT_CHECK_REQUIRED') or (
+            'confirm your age' in reason or 'age-restricted' in reason
+            or 'age restricted' in reason):
+        return 'PROVIDER_AGE_OR_CONTENT_CHECK'
+    if 'not a bot' in reason or 'not a robot' in reason:
+        return 'PROVIDER_BOT_CHECK'
+    if 'not available in your country' in reason or 'not available in your region' in reason:
+        return 'PROVIDER_REGION_RESTRICTED'
+    if code == 'LOGIN_REQUIRED':
+        return 'PROVIDER_LOGIN_REQUIRED'
+    if code == 'CONTENT_NOT_AVAILABLE_IN_THIS_APP':
+        return 'PROVIDER_CLIENT_UNSUPPORTED'
+    if code == 'LIVE_STREAM_OFFLINE':
+        return 'PROVIDER_LIVE_OFFLINE'
+    if code == 'UNPLAYABLE':
+        return 'PROVIDER_UNPLAYABLE'
+    if code == 'ERROR':
+        return 'PROVIDER_ERROR'
+    return 'PROVIDER_DENIED_OR_UNAVAILABLE'
+
+
 def inspect_response(response, channel, video):
     # The existing direct_stream helper already checks precise video/channel,
     # provider status and conservative HTTPS progressive format/host.
@@ -143,7 +171,7 @@ def inspect_response(response, channel, video):
     if not isinstance(status, dict):
         return 'PROVIDER_UNAVAILABLE', None
     if status.get('status') != 'OK':
-        return 'PROVIDER_DENIED_OR_UNAVAILABLE', None
+        return classify_denial(status), None
     if not isinstance(details, dict) or not isinstance(micro, dict):
         return 'PROVIDER_UNAVAILABLE', None
     if details.get('videoId') != video or details.get('channelId') != channel:

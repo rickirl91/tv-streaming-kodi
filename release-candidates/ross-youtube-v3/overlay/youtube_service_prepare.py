@@ -1,6 +1,6 @@
 """Service-thread coordinator. Worker results never dispatch playback."""
 from queue import SimpleQueue, Empty
-from threading import Thread
+from threading import Thread, Event
 import time
 from youtube_protected_prepare import prepare
 
@@ -13,20 +13,46 @@ class Preparation:
         self.replies = SimpleQueue()
 
     def cancel(self):
-        self.pending = None
+        pending, self.pending = self.pending, None
+        if pending is not None:
+            pending[2].set()
 
     def start(self, channel, video, request, resolver):
         if self.profile() != 'ross' or self.pending is not None:
             return False
         if self.worker is not None and self.worker.is_alive():
             return False
-        marker = object()
-        self.pending = (marker, self.clock()+45)
+        marker, cancelled = object(), Event()
+        deadline = self.clock()+45
+        self.pending = (marker, deadline, cancelled)
+
+        def guarded_profile():
+            if cancelled.is_set() or self.clock() >= deadline:
+                return None
+            return self.profile()
+
+        def guard():
+            if guarded_profile() != 'ross':
+                raise RuntimeError('Preparation cancelled')
+
+        def guarded_request(*args, **kwargs):
+            guard()
+            result = request(*args, **kwargs)
+            guard()
+            return result
+        guarded_request.schema_version = getattr(request, 'schema_version', None)
+
+        def guarded_resolver(*args, **kwargs):
+            guard()
+            result = resolver(*args, **kwargs)
+            guard()
+            return result
+
         def work():
             result = None
             try:
-                result = prepare(channel, video, self.profile, request,
-                                 resolver, self.clock)
+                result = prepare(channel, video, guarded_profile, guarded_request,
+                                 guarded_resolver, self.clock)
             except Exception:
                 pass
             finally:
