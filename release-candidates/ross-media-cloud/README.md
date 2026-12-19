@@ -117,3 +117,11 @@ enabled for Ross, and no production Cloudflare service is changed. Actual Xbox
 acceptance is required before considering child integration. A supported
 streaming integration still needs trustworthy independent provider identity
 and source provenance, not a local-file proof alone.
+
+## Reuse the adult playback request contract (19 December 2026)
+
+User reported that Ross search excludes an adult-only title, but ordinary movie and TV playback does not currently work. The family uses TMDb Movies rather than local media. Keep the existing guarded catalogue, native locks and existing recovery installed. The separate passive stream-source monitor is optional, not a playback requirement.
+
+`proof/tmdbmovies_direct_contract.py` reads only the installed TMDb Helper player definitions and the already reviewed entry.py from the private local backup. It identifies exactly one direct identity-bearing TMDb Movies route for a movie and an episode when available, rejects search, multi-step/fallback, other add-ons, ambiguous identity fields and unsafe request templates, and verifies a synthetic exact-ID request round trip in memory. It prints only fixed field labels and source anchors, never raw route strings, settings or credentials. This is a new request-boundary check, distinct from the earlier final native dispatch anchor report. It does NOT run the player or authorize a child; the actual resolver response must still be bound to the selected source. No additional Xbox installer is required for the contract check.
+
+Run `python3 proof/test_tmdbmovies_direct_contract.py` and `python3 proof/tmdbmovies_direct_contract.py --backup "$HOME/Library/Application Support/TV Streaming Backup/backups/candidate-20261214T082412Z-fa659ed4.zip"` from the candidate directory. The templates in offline tests are synthetic and not a claim about the live installed add-on. If no single exact candidate is present, review the specifically identified route instead of allowing an unrestricted player or search call.
