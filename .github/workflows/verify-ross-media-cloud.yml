@@ -1,0 +1,25 @@
+name: Verify Ross cloud shadow candidate
+on:
+  push:
+    branches: [ross-media-cloud-candidate]
+    paths:
+      - 'release-candidates/ross-media-cloud/**'
+      - '.github/workflows/verify-ross-media-cloud.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python release-candidates/ross-media-cloud/test_candidate.py
+      - run: python release-candidates/ross-media-cloud/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ross-media-cloud-shadow-0.5.42-rc1
+          path: release-candidates/ross-media-cloud/build/*.zip
+          if-no-files-found: error

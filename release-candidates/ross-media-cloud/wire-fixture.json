@@ -1,0 +1,60 @@
+{
+  "catalogue": {
+    "profile": "ross",
+    "regions": [
+      "IE",
+      "US",
+      "GB",
+      "CA",
+      "AU"
+    ],
+    "generated_at": 1800000000,
+    "items": [
+      {
+        "key": "movie:123",
+        "title": "Café – test 🚗",
+        "kind": "movie",
+        "date": "2006-06-09",
+        "genres": [
+          16
+        ],
+        "grade": "base",
+        "ratings": [
+          "GB:U"
+        ],
+        "providers": [
+          "netflix"
+        ],
+        "provider_regions": {
+          "netflix": [
+            "IE"
+          ]
+        },
+        "poster": "/poster.jpg",
+        "backdrop": "/backdrop.jpg",
+        "checked_at": 1799999900
+      }
+    ],
+    "revision": 1,
+    "epoch": 6000000,
+    "expires_at": 1800000300,
+    "version": "e9f0aeac4a5dc8584931064ec08e696ba0c94f8b46121bd2f3c1cd24919ae661"
+  },
+  "headers": {
+    "ETag": "\"e9f0aeac4a5dc8584931064ec08e696ba0c94f8b46121bd2f3c1cd24919ae661\"",
+    "X-Catalogue-Revision": "1",
+    "X-Catalogue-Epoch": "6000000",
+    "X-Catalogue-Expires": "1800000300"
+  },
+  "grant": {
+    "profile": "ross",
+    "key": "movie:123",
+    "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "title": "Café – test 🚗",
+    "date": "2006-06-09",
+    "authorized": true,
+    "revision": 1,
+    "issuedAt": 1800000000000,
+    "expiresAt": 1800000015000
+  }
+}
