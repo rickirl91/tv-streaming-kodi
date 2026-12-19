@@ -37,3 +37,37 @@ Keep real provider requests local/supervised, not in GitHub CI. CI uses syntheti
 ## Inactive runtime hardening
 
 The service controller now requires an explicit cheap readiness predicate, schema-v3 reader and counted AV-start callbacks. It clears stale mailbox entries upon handoff, rechecks source immediately after dispatch, rejects multiple start events, cancels stale preparation generations (including observed Ross→adult→Ross transitions), and limits stalled renewal workers to one per session controller. The base local media watchdog retains a Boolean consume_start interface. No startup or grant activation is enabled. The native event and profile-switch behavior must still be verified on Xbox; a profile roundtrip not observed by the service cannot be inferred. Offline CI checks do not publish or upload an obsolete installer.
+
+## Separate ordinary TV-client feasibility diagnostic
+
+The supervised WEB experiment returned PROVIDER_UNPLAYABLE on 19 December.
+WEB in the recovered request client is a miscellaneous API template, not one
+of the installed player's initial playback group. The recovered player
+source identifies that group as tv_unplugged and tv. The separate
+isolated_tv_probe.py reads the fingerprinted literal ordinary tv template
+and also verifies the player source and group; no installed add-on source
+is executed or imported. Both source files are read privately and directly
+from the backup. The client identity and device fields are exactly those of
+the existing add-on template, not invented or adjusted in response to a
+refusal. It uses no authentication, API key, cookies, alternate client,
+embed context, signature deciphering or content-confirmation flags.
+
+This is NOT a fallback for the refused WEB sample. The diagnostic is
+deliberately restricted to a different known public Creative Commons
+sample, Blender's Big Buck Bunny (YE7VzlLtp-4, UCSMOQeBJ2RAnuFungnQOxLg).
+The prior refused video is rejected locally; arbitrary test video IDs are
+not accepted. An Xbox or Ross runtime is not being activated. A provider
+denial terminates the experiment with no media request. Even if the
+response verifies video/channel, adaptive, ciphered and manifest/SABR
+responses are classified only, not followed.
+
+    python3 proof/test_isolated_tv_probe.py
+    python3 proof/isolated_tv_probe.py --backup "/path/to/backup.zip"
+
+The latter performs at most one precisely scoped player request, then only
+if the strict checks pass, a small media range read. Outcomes beginning
+PROVIDER_OK_ mean that identity and playability validation succeeded but
+there was no acceptable direct progressive stream. They do not prove
+usable media, authorization, age suitability or decoded playback. The
+test outcome VERIFIED_MEDIA_RANGE still requires supervised device
+playback and current parental authorization before release.

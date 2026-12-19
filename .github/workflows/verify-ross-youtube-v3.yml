@@ -16,7 +16,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: python release-candidates/ross-youtube-v3/proof/test_isolated_web_probe.py
+      - run: python release-candidates/ross-youtube-v3/proof/test_isolated_tv_probe.py
       - run: python release-candidates/ross-youtube-v3/proof/test_controller_safety.py
       - run: python release-candidates/ross-youtube-v3/test_candidate.py
       # Offline builds are not installers for use: production recovery is 0.5.41.
+
 

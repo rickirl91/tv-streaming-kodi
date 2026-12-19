@@ -65,32 +65,35 @@ def extract_web_template(raw):
         raise ProbeFailure('SOURCE_UNSUPPORTED') from None
 
 
-def source_from_addon(root):
+def source_from_addon(root, relative=SOURCE_RELATIVE, limit=MAX_SOURCE):
     try:
-        with (Path(root) / SOURCE_RELATIVE).open('rb') as f:
-            return f.read(MAX_SOURCE + 1)
+        with (Path(root) / relative).open('rb') as f:
+            return f.read(limit + 1)
     except OSError:
         raise ProbeFailure('SOURCE_UNAVAILABLE') from None
 
 
-def source_from_backup(path):
+def source_from_backup(path, relative=SOURCE_RELATIVE, limit=MAX_SOURCE):
     # Read only one source file, never extract the backup or inspect settings,
     # databases, cookies, credentials, or other family data.
-    suffix = 'plugin.video.youtube/' + SOURCE_RELATIVE.as_posix()
+    suffix = 'plugin.video.youtube/' + relative.as_posix()
     try:
         with zipfile.ZipFile(path) as archive:
             members = [info for info in archive.infolist()
                        if info.filename == suffix or info.filename.endswith('/' + suffix)]
-            if len(members) != 1 or members[0].file_size > MAX_SOURCE:
+            if len(members) != 1 or members[0].file_size > limit:
                 raise ProbeFailure('SOURCE_UNAVAILABLE')
             with archive.open(members[0]) as source:
-                return source.read(MAX_SOURCE + 1)
+                return source.read(limit + 1)
     except (OSError, zipfile.BadZipFile, RuntimeError):
         raise ProbeFailure('SOURCE_UNAVAILABLE') from None
 
 
 def player_request(raw, video, region):
-    client, headers = extract_web_template(raw)
+    return build_player_request(*extract_web_template(raw), video, region)
+
+
+def build_player_request(client, headers, video, region):
     if not VIDEO_RE.fullmatch(video) or not re.fullmatch(r'[A-Z]{2}', region):
         raise ProbeFailure('INVALID_INPUT')
     payload = {
@@ -188,7 +191,7 @@ def inspect_response(response, channel, video):
     return ('SOURCE_VERIFIED', source) if source else ('NO_VERIFIED_PROGRESSIVE_STREAM', None)
 
 
-def probe(raw, channel, video, region='IE', guard=lambda: None):
+def probe(raw, channel, video, region='IE', guard=lambda: None, request_factory=player_request, inspector=inspect_response):
     """One metadata request plus one range read. Returns only a fixed code.
 
     This cannot authorize playback. It is intentionally not called by Ross's
@@ -208,7 +211,7 @@ def probe(raw, channel, video, region='IE', guard=lambda: None):
     stage = 'PROVIDER'
     try:
         check()
-        req = player_request(raw, video, region)
+        req = request_factory(raw, video, region)
         opener = fresh_transport()
         with opener.open(req, timeout=8) as resp:
             if resp.status != 200 or resp.geturl() != ENDPOINT:
@@ -217,7 +220,7 @@ def probe(raw, channel, video, region='IE', guard=lambda: None):
                 return 'PROVIDER_UNAVAILABLE'
             data = json.loads(read_bounded(resp, MAX_JSON, check))
         check()
-        outcome, source = inspect_response(data, channel, video)
+        outcome, source = inspector(data, channel, video)
         if not source:
             return outcome
         # Same exact URL returned by the verified provider response, no
