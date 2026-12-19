@@ -1,4 +1,4 @@
-# Ross cloud shadow / movie grant proof — 0.5.43~rc1
+# Ross cloud shadow / movie grant proof — 0.5.44~rc1
 
 This candidate starts from the exact published 0.5.41~rc1 recovery ZIP, digest 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4. It does not activate YouTube, general movie/TV playback, automatic cloud replacement or a new watchdog.
 
@@ -80,3 +80,40 @@ expressions. It redacts non-identity string, byte, and numeric literals;
 does not inspect settings or perform requests; and never prints full source
 or stream URLs. A source anchor or Kodi title label is not actual provider
 provenance. Do not enable protected playback on the strength of the report.
+
+## Supervised exact-source playback proof (0.5.44)
+
+The actual TMDb Movies 1.1.382 report shows native dispatch of URLs returned
+by separate resolvers, with movie/show metadata attached independently. A
+requested TMDb ID, provider file ID, display label or URL cannot establish the
+actual movie/episode content. Do not send those opaque URLs into the protected
+watchdog, use adult credentials, or enable arbitrary add-on playback.
+
+This candidate adds a **Cricky-only** supervised native source test from the
+existing parent setup menu. First choose **Play the bundled test clip**: a
+14-second original synthetic H.264 diagnostic generated with FFmpeg colour bars and running timecode;
+its exact SHA-256 is 284ec90559702de734e8c72620350e1d0003bc44c5ae215f341188827570e736.
+It is not associated with a movie/episode, and no title permission is inferred.
+Keep Cricky idle; no multi-item playlists. It verifies the clip, launches one
+native local source, requires one AVStarted and a matching playing file for six
+seconds, safely stops its own source and reports counts/status only.
+
+Optional parent-only tests allow an explicitly parent-attested lawful local or
+SMB file for a fresh eligible movie or TV show. For TV, exact season, episode,
+provider episode ID, show ID, air date and name are checked in the TMDb season
+response, using the existing parent metadata credential or a one-use masked
+credential. Season/episode metadata does not establish age suitability. The
+parent confirms the actual file's identity and suitability. The source path
+and size/mtime are checked before and during the test; this is not a
+cryptographic content attestation for a parent-selected film. A changed
+catalogue, mismatched source, unexpected playlist/start or profile change fails
+the proof. The test stops only its own matching source in the same parent
+context and must not stop unrelated playback. No binding, grant, source URL,
+credential, setting or title permission is persisted.
+
+The original 0.5.41 directory, existing local movie pilot and watchdog are
+byte-for-byte unchanged. No general movie/TV, episode or YouTube playback is
+enabled for Ross, and no production Cloudflare service is changed. Actual Xbox
+acceptance is required before considering child integration. A supported
+streaming integration still needs trustworthy independent provider identity
+and source provenance, not a local-file proof alone.

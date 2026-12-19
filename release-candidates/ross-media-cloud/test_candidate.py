@@ -8,6 +8,7 @@ sys.path[:0]=[str(build.HERE/'overlay'),str(Path(TMP.name)/build.PREFIX)]
 import catalogue as cat
 import ross_media_cloud as m
 import ross_media_sync as sync
+import ross_media_source_proof as sourceproof
 NOW=1800000000
 
 def item(kind='movie',ident=123):
@@ -61,6 +62,62 @@ class Candidate(unittest.TestCase):
         for patch in variants:
             b=dict(copy.deepcopy(fixture),**patch);b['version']=sync.checksum(b)
             with self.subTest(patch=list(patch)),self.assertRaises(m.CloudError):sync.validate(b,NOW)
+    def test_episode_identity_uses_exact_show_season_episode_and_id(self):
+        show=item('tv',456);d={'season_number':2,'episodes':[{'show_id':456,'season_number':2,'episode_number':3,'id':999,'name':'Test episode','air_date':'2010-03-04'}]}
+        identity=sourceproof.identity(show,2,3,d)
+        self.assertEqual((identity['key'],identity['season'],identity['episode'],identity['episode_id']),('tv:456',2,3,999))
+        self.assertEqual(sourceproof.identity(item())['kind'],'movie')
+        for patch in ({'show_id':999},{'season_number':1},{'episode_number':4},{'id':False},{'air_date':'2099-01-01'},{'name':None}):
+            bad=copy.deepcopy(d);bad['episodes'][0].update(patch)
+            with self.subTest(patch=patch),self.assertRaises(sourceproof.ProofError):sourceproof.identity(show,2,3,bad)
+        bad=copy.deepcopy(d);bad['episodes'].append(dict(bad['episodes'][0]))
+        with self.assertRaises(sourceproof.ProofError):sourceproof.identity(show,2,3,bad)
+        with self.assertRaises(sourceproof.ProofError):sourceproof.identity(item(),2,3,d)
+    def test_source_fixture_and_exact_dispatch_state_machine(self):
+        from queue import SimpleQueue
+        fixture=build.HERE/'fixture'/'source-test.mp4';sourceproof.fingerprint_fixture(fixture)
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'wrong.mp4';p.write_bytes(fixture.read_bytes()+b'x')
+            with self.assertRaises(sourceproof.ProofError):sourceproof.fingerprint_fixture(p)
+        path='/test/source.mp4'
+        def run(fault=None):
+            events=SimpleQueue();t=[0];context=[True];current=[True];stamp=[(123,456)];playlist=[0]
+            class Player:
+                playing=False;url=path;stops=0
+                def isPlaying(self):return self.playing
+                def isPlayingVideo(self):return self.playing
+                def getPlayingFile(self):return self.url
+                def stop(self):self.stops+=1;self.playing=False;events.put('stopped')
+            p=Player()
+            class Monitor:
+                def abortRequested(self):return False
+                def waitForAbort(self,n):
+                    t[0]+=n
+                    if t[0]>=.2:
+                        if fault=='policy':current[0]=False
+                        if fault=='profile':context[0]=current[0]=False
+                        if fault=='source':p.url='/test/unrelated.mp4'
+                        if fault=='multi':playlist[0]=2
+                        if fault=='file':stamp[0]=(123,999)
+                        if fault=='duplicate':events.put('start')
+                    return False
+            def launch():
+                p.playing=True
+                if fault!='no_event':events.put('start')
+            result=sourceproof.run_session(source=path,guard=lambda:None,current=lambda:current[0],context=lambda:context[0],stamp=lambda:stamp[0],initial_stamp=stamp[0],player=p,events=events,monitor=Monitor(),playlist_size=lambda:playlist[0],launch=launch,clock=lambda:t[0],stable_seconds=.4,start_timeout=.4)
+            return result,p
+        report,player=run();self.assertTrue(report['passed']);self.assertTrue(report['stop_confirmed']);self.assertEqual(report['av_started'],1);self.assertEqual(player.stops,1)
+        for fault in ('policy','profile','source','multi','file','duplicate','no_event'):
+            with self.subTest(fault=fault):
+                report,player=run(fault);self.assertFalse(report['passed'])
+                self.assertEqual(player.stops,0 if fault in ('profile','source') else 1)
+    def test_source_proof_preflight_denies_untrusted_or_busy_source(self):
+        from queue import SimpleQueue
+        class Player:
+            def isPlaying(self):return True
+        options=dict(source='/test/example.mp4',guard=lambda:None,current=lambda:True,context=lambda:True,stamp=lambda:(1,1),initial_stamp=(1,1),player=Player(),events=SimpleQueue(),monitor=None,playlist_size=lambda:0,launch=lambda:self.fail('Unexpected launch'))
+        for source in ('https://example.invalid/video.mp4','plugin://other/video','smb://user:password@host/share/video.mp4','/test/example.mp4'):
+            with self.assertRaises(sourceproof.ProofError):sourceproof.run_session(**dict(options,source=source))
     def test_build_exact_recovery(self):
         with tempfile.TemporaryDirectory() as td:
             out=build.build(BASE,Path(td)/build.OUTPUT.name)
@@ -68,7 +125,9 @@ class Candidate(unittest.TestCase):
                 for name in ('ross_watchdog.py','playback_pilot.py','catalogue_recovery.py','directory.py','catalogue.py','synopses.py','youtube_miami.py'):
                     self.assertEqual(z.read(build.PREFIX+name),old.read(build.PREFIX+name))
                 self.assertIn(b'Compare cloud catalogue (read-only)',z.read(build.PREFIX+'default.py'))
-                self.assertIn(b'0.5.43~rc1',z.read(build.PREFIX+'addon.xml'))
+                self.assertIn(b'Supervised local media source proof',z.read(build.PREFIX+'default.py'))
+                self.assertEqual(z.read(build.PREFIX+'resources/media/source-test.mp4'),(build.HERE/'fixture'/'source-test.mp4').read_bytes())
+                self.assertIn(b'0.5.44~rc1',z.read(build.PREFIX+'addon.xml'))
     def test_catalogue_schema_and_headers(self):
         b=body([item(),item('tv',456)]);s=m.validate_catalogue(b,NOW,headers(b));self.assertEqual(len(cat.visible(s,now=NOW)),2)
         self.assertEqual(s['items'][0]['title'],item()['title']);self.assertNotIn('checked_at',s['items'][0]);h=headers(b);h['ETag']='"wrong"'
