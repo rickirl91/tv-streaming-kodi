@@ -1,0 +1,30 @@
+name: Verify family stream source observation
+on:
+  push:
+    branches: [ross-media-cloud-candidate]
+    paths:
+      - 'release-candidates/family-stream-source-proof/**'
+      - '.github/workflows/verify-family-stream-source-proof.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          cd release-candidates/family-stream-source-proof
+          python3 test_candidate.py
+          python3 build.py
+          cmp build/script.tvstreaming.streamsource-0.1.0.zip installers/script.tvstreaming.streamsource-0.1.0.zip
+          cd installers
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petflix-family-stream-source-proof-0.1.0
+          path: release-candidates/family-stream-source-proof/installers/*.zip
+          if-no-files-found: error
