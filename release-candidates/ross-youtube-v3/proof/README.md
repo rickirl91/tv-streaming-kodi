@@ -71,3 +71,8 @@ there was no acceptable direct progressive stream. They do not prove
 usable media, authorization, age suitability or decoded playback. The
 test outcome VERIFIED_MEDIA_RANGE still requires supervised device
 playback and current parental authorization before release.
+
+
+## Supervised live result — stop anonymous resolver exploration
+
+19 December 2026: the iMac ran both pinned diagnostics using the recorded Xbox backup. WEB returned `PROVIDER_UNPLAYABLE` (commit f677257ed837b442995897d26c6db8c68ffcef7b); the separate ordinary TV template returned `PROVIDER_BOT_CHECK` (commit 7c3622ba57c260e8217ee62875af9ca2e095a1bf). Neither supplied verified playable media or established live playback provenance. Offline regressions passed, but they are not device acceptance. The bot check is a provider authentication/integrity requirement; stop anonymous client experiments and do not bypass it. A supported sign-in/player route with independent child safeguards must be evaluated before any protected playback activation. The official YouTube child's profile with parent code is a temporary separate-app option, not PETFLIX whitelist synchronization. No production service, grant flag, adult credentials, or live recovery installer has been altered.
