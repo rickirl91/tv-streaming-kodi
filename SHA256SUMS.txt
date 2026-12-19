@@ -106,7 +106,7 @@ dc8c49ab31025b303e6fd027b5026880795f66ed85e3e83b5ee75361a2b3b0a5  archive/releas
 c083deb7d5602e2874d9cba074e269b8c7b88deaf120f718c94905fcf76999ae  archive/releases/service.tvstreaming.nextepisode-0.2.4-RC.zip
 bbd806358a09b013e0dddf06d98297ea8bc896cf66ae1849b0c647a3b3f77048  GUEST_PROFILE_SETUP_0.2.4_RC.md
 84978ac726a4404463fd11b6be229cf992d1ab7ed0093a4e39a95ca6be265e4f  GUEST_PROFILE_SETUP_0.2.5_RC.md
-c43e13ba55cd718e77932e5e7d46c01cbee86a9d7b4a942bf3db6e437b7c6fce  index.html
+77aaa9390c0ba4d2469cf4d45914150617c83f1e4db469c3264dbf018448e6f8  index.html
 d7e4778dc536631bb9b574a637965728365cbabe3a44cf28cf77d401772a5327  plugin.video.streamrow-0.3.3-RC.zip
 d6db7a02cf9f559fb52f25d8c90c4880d9e809c670c7a935f9f1b6d64fbda6ac  plugin.video.tvstreaming.catalogue-0.2.3.zip
 70470513e5ad2f0040d9c3ea7742ce015c1b6f5cf6ce6a5cbc4e2060ec286ccd  plugin.video.tvstreaming.childsetup-0.5.0-RC.zip
@@ -289,3 +289,4 @@ e4379469e5770152a64d4e0da81816fd8c190ee16a36ac0cba15881185e28bd5  script.tvstrea
 58c26252510e6f2734a4d6af22d79096329b5d9894917c0ded3f3e661808d2ab  script.tvstreaming.startuphandover-0.1.7.zip
 514c5199043f9e1098f9f1598755a07d54526259e4c6497406e18a0a3d204a32  plugin.video.tvstreaming.curated-0.5.40~rc1.zip
 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4  plugin.video.tvstreaming.curated-0.5.41~rc1.zip
+7d393a245c28d1af11e7e7f1bb4e3df836f1dcd6600ba3e66cd9b9e68b6846e1  plugin.video.tvstreaming.curated-0.5.44~rc1.zip
