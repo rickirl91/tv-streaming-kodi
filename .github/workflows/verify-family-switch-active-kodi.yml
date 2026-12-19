@@ -1,0 +1,36 @@
+name: Verify PETFLIX active Kodi route
+on:
+  push:
+    branches: [ross-media-cloud-candidate]
+    paths:
+      - 'release-candidates/family-switch-active-kodi/**'
+      - '.github/workflows/verify-family-switch-active-kodi.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          set -e
+          for d in family-switch family-switch-compat family-switch-security family-switch-menu-recovery family-switch-preserve family-switch-favourites; do
+            python release-candidates/$d/test_candidate.py
+          done
+          python release-candidates/family-switch-active-proof/test_active_rebuild.py
+          python release-candidates/family-switch-active-kodi/test_active.py
+      - run: |
+          cd release-candidates/family-switch-active-kodi
+          python build.py
+          cmp build/script.tvstreaming.switchroute-0.1.13.zip installers/script.tvstreaming.switchroute-0.1.13.zip
+          cd installers
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petflix-active-kodi-route-0.1.13
+          path: release-candidates/family-switch-active-kodi/installers/*.zip
+          if-no-files-found: error
