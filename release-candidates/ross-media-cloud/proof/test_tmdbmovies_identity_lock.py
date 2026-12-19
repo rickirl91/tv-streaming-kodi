@@ -129,6 +129,66 @@ class Tests(unittest.TestCase):
         p.clone(fn)
         self.assertEqual(ast.dump(fn,include_attributes=True),before)
 
+    def test_signature_defaults_decorators_annotations_not_executed(self):
+        for signature in ("params=secret_default()", "params: private_annotation()=secret_default()", "params, /", "*, params=secret_default()"):
+            fn=ast.parse("@secret_decorator()\ndef list_sources("+signature+") -> secret_return():\n    tmdb_id=params['tmdb_id']\n    return tmdb_id").body[0]
+            before=ast.dump(fn,include_attributes=True)
+            tree,wrapped=p.clone(fn)
+            self.assertEqual(p.signature_shape(fn)['decorators'],1)
+            # Those function header expressions are absent, not evaluated.
+            env={}
+            exec(compile(tree,'<synthetic test>','exec'),env)
+            guard=lock()
+            self.assertEqual(env['list_sources_locked'](guard.params(),guard),'82728')
+            self.assertEqual(ast.dump(fn,include_attributes=True),before)
+            with self.assertRaises(TypeError):env['list_sources_locked']()
+            names={n.id for n in ast.walk(tree) if isinstance(n,ast.Name)}
+            self.assertFalse(names&{'secret_decorator','secret_default','private_annotation','secret_return'})
+
+    def test_variadic_arguments_preserved_empty_and_rejected_when_supplied(self):
+        fn=ast.parse("def list_sources(params=None,*options,**settings):\n    tmdb_id=params['tmdb_id']\n    return tmdb_id,options,settings").body[0]
+        tree,_=p.clone(fn);env={}
+        exec(compile(tree,'<synthetic test>','exec'),env)
+        guard=lock()
+        self.assertEqual(env['list_sources_locked'](guard.params(),guard),('82728',(),{}))
+        for args,kwargs in [((1,),{}),((),{'override':True})]:
+            guard=lock()
+            with self.assertRaisesRegex(p.Hold,'UNREVIEWED_EXTRA_ARGUMENTS'):
+                env['list_sources_locked'](guard.params(),guard,*args,**kwargs)
+            with self.assertRaisesRegex(p.Hold,'AUTHORIZATION_UNAVAILABLE'):guard.params()
+
+    def test_additional_named_arguments_still_held(self):
+        for signature in ("params, extra=None","params, *, override=True","wrong","params, *_petflix_identity_lock"):
+            fn=ast.parse("def list_sources("+signature+"):\n    return None").body[0]
+            with self.assertRaises(p.Hold):p.clone(fn)
+
+    def test_focused_boundary_report_is_redacted(self):
+        fn=function("resolve_only=params.get('resolve_only')=='true'\nif resolve_only:\n    resume=0\nstreams=provider_search('PRIVATE_TOKEN')\nselected_stream=streams[0]\nurl=selected_stream['url']\nsetResolvedUrl(handle,True,ListItem(path=url))\nreturn url")
+        rows=p.selected_boundary_rows(fn)
+        report='\n'.join(expr for _,_,expr in rows)
+        self.assertIn('resolve_only',report)
+        self.assertIn('selected_stream',report)
+        self.assertIn('setResolvedUrl',report)
+        self.assertNotIn('PRIVATE_TOKEN',report)
+
+    def test_clone_hold_still_checks_actual_template_fixtures(self):
+        fn=function("resolve_only=params.get('resolve_only')=='true'\nreturn None")
+        with patch.object(p,'actual_source',return_value=fn),patch.object(p,'clone',side_effect=p.Hold('UNHANDLED_IDENTITY_STORE at L7')),patch.object(p,'load',return_value=ROUTES),contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertFalse(p.prove(None))
+        report=out.getvalue()
+        self.assertIn('Private guarded clone: HOLD UNHANDLED_IDENTITY_STORE at L7',report)
+        self.assertIn('movie exact request, rewrite rejection and revoked-guard fixture: PASS',report)
+        self.assertIn('episode exact request, rewrite rejection and revoked-guard fixture: PASS',report)
+        self.assertIn('Provider source identity: NOT PROVEN',report)
+
+    def test_one_route_hold_does_not_skip_other_fixture(self):
+        fn=function("resolve_only=params.get('resolve_only')=='true'\nreturn None")
+        routes=dict(ROUTES,movie=ROUTES['movie'].replace('tmdb_id=920','tmdb_id=921'))
+        with patch.object(p,'actual_source',return_value=fn),patch.object(p,'clone',return_value=(None,[(5223,'season'),(5224,'episode'),(5240,'tmdb_id')])),patch.object(p,'load',return_value=routes),contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertFalse(p.prove(None))
+        self.assertIn('movie exact request lock: HOLD REQUEST_IDENTITY_MISMATCH',out.getvalue())
+        self.assertIn('episode exact request, rewrite rejection and revoked-guard fixture: PASS',out.getvalue())
+
     def test_exact_fingerprint_and_source_scope(self):
         raw=('\n'*5186+'def list_sources(params):\n    tmdb_id=params.get("tmdb_id")\n    return tmdb_id\n').encode()
         f=io.BytesIO()
