@@ -2,7 +2,7 @@ import sys,tempfile,unittest,json,zipfile,ast
 from pathlib import Path
 from unittest.mock import Mock,patch
 sys.path.insert(0,str(Path(__file__).parent/'plugin.video.tvstreaming.ria'))
-import catalogue as c,layout as l,directory as d,artwork as a
+import catalogue as c,layout as l,directory as d,artwork as a,reviewed_images as ri
 class Test(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
@@ -97,7 +97,7 @@ class Test(unittest.TestCase):
             self.assertFalse(plugin.setResolvedUrl.called)
     def test_source_has_no_playback_dispatch(self):
         root=Path(__file__).parent/'plugin.video.tvstreaming.ria'
-        for file in ('directory.py','parent.py','catalogue.py','layout.py','artwork.py'):
+        for file in ('directory.py','parent.py','catalogue.py','layout.py','artwork.py','reviewed_images.py'):
             s=(root/file).read_text();ast.parse(s)
             for forbidden in ('setResolvedUrl','Player().play','PlayMedia(','plugin://plugin.video.youtube','plugin://plugin.video.tmdbmovies'):
                 self.assertNotIn(forbidden,s)
@@ -140,6 +140,46 @@ class Test(unittest.TestCase):
             self.assertTrue(artwork['fanart'].endswith('/b.jpg'))
             self.assertEqual(artwork['landscape'],artwork['fanart'])
             self.assertFalse(plugin.setResolvedUrl.called)
+    def test_reviewed_image_links_exact_visible_titles(self):
+        from urllib.parse import urlsplit
+        data=c.selected(['ms-rachel','teletubbies','clangers'])
+        self.assertEqual(ri.coverage(data),(3,3))
+        self.assertEqual(set(ri.REVIEWED),set(data['visible']))
+        for key in data['visible']:
+            poster,hero=ri.images(data,key)
+            self.assertEqual((poster,hero),ri.REVIEWED[key])
+            for url in (poster,hero):
+                p=urlsplit(url)
+                self.assertEqual(p.scheme,'https')
+                self.assertFalse(p.username or p.password or p.fragment)
+                self.assertIn(p.hostname,{'image.tmdb.org','ntvb.tmsimg.com','m.media-amazon.com','media.gqjapan.jp','artworks.thetvdb.com','player.bbc.com'})
+                self.assertTrue(p.path.endswith('.jpg'))
+            self.assertEqual(ri.list_art(data,key)['fanart'],hero)
+        with self.assertRaises(ValueError):ri.images(data,'bluey')
+        self.assertEqual(ri.images(c.selected(['bluey']),'bluey'),('',''))
+    def test_reviewed_images_prefer_existing_metadata_and_preserve_policy(self):
+        data=c.selected(['ms-rachel'],{'ms-rachel':'/verified.jpg'},{'ms-rachel':'/verified-wide.jpg'})
+        raw=c.encode(data)
+        self.assertEqual(ri.images(data,'ms-rachel'),('https://image.tmdb.org/t/p/w342/verified.jpg','https://image.tmdb.org/t/p/w780/verified-wide.jpg'))
+        self.assertEqual(c.encode(data),raw)
+        # Legacy schema remains readable and gets the same static missing-hero fallback.
+        old={'version':1,'profile':'Ria','visible':['ms-rachel'],'art':{}}
+        self.assertEqual(ri.images(old,'ms-rachel'),ri.REVIEWED['ms-rachel'])
+    def test_missing_show_runtime_uses_reviewed_art_without_dispatch(self):
+        import types
+        data=c.selected(['ms-rachel'])
+        old,new=l.plan(self.root,data,l.stamp());l.apply(self.root,old,new,self.guard)
+        raw=l.read(self.root/l.POLICY)
+        ctx=types.SimpleNamespace(ria=lambda:self.root,parent=Mock(),rpc=lambda *args:{'label':'Ria'})
+        gui=Mock();plugin=Mock()
+        with patch.dict(sys.modules,{'context':ctx,'xbmcgui':gui,'xbmcplugin':plugin}):
+            d.run(1,'?group=learning&view=home')
+            art=gui.ListItem.return_value.setArt.call_args.args[0]
+            self.assertEqual(art['poster'],ri.REVIEWED['ms-rachel'][0])
+            self.assertEqual(art['fanart'],ri.REVIEWED['ms-rachel'][1])
+            gui.ListItem.return_value.setProperty.assert_called_with('IsPlayable','false')
+            self.assertFalse(plugin.setResolvedUrl.called)
+        self.assertEqual(l.read(self.root/l.POLICY),raw)
     def test_rollback_after_write_failure(self):
         old,new=l.plan(self.root,self.data,l.stamp());orig=l.atomic
         failures=[]

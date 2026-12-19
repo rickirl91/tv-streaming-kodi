@@ -1,2 +1,3 @@
 47ddd350184a8c130ebd9c0c4ad9247bee46527b3ec4a514629444d3fffee540  plugin.video.tvstreaming.ria-0.1.0.zip
 9b4b2c15bf7ec182eade8b16035f9937052227566cff21840e3edcf6d22afbcf  plugin.video.tvstreaming.ria-0.1.1.zip
+59955b01c0791582b97d4e7ea97730977d587194eca869328523a09a274b5ea5  plugin.video.tvstreaming.ria-0.1.2.zip

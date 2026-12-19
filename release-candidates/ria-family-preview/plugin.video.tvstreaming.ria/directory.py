@@ -1,9 +1,9 @@
 """No playback, fallback, external navigation, autoplay or provider credentials."""
 import sys
-from pathlib import Path
 from urllib.parse import parse_qs,urlencode
 import catalogue as cat
 import layout
+import reviewed_images
 
 def parse(query):
     if not isinstance(query,str) or len(query)>150:raise ValueError('Invalid selection.')
@@ -43,11 +43,7 @@ def run(handle,query):
                 li=xbmcgui.ListItem(label=name,offscreen=True)
                 li.setInfo('video',{'title':name,'plot':desc,'year':year})
                 li.setProperty('IsPlayable','false')
-                poster=cat.poster(data,slug) or str(Path(__file__).parent/'resources'/'media'/(slug+'.png'))
-                art={'poster':poster,'thumb':poster,'icon':poster}
-                hero=cat.backdrop(data,slug)
-                if hero:art['fanart']=hero;art['landscape']=hero
-                li.setArt(art)
+                li.setArt(reviewed_images.list_art(data,slug))
                 if ria()!=root:raise ValueError('Profile changed.')
                 xbmcplugin.addDirectoryItem(handle,layout.URL+'?'+urlencode({'title':slug}),li,isFolder=True)
         ok=True

@@ -1,5 +1,5 @@
 """Parent-only Ria catalogue and initial saved layout. No other profiles modified."""
-import catalogue as cat,layout,artwork
+import catalogue as cat,layout,artwork,reviewed_images
 
 def main():
     import xbmc,xbmcgui
@@ -12,7 +12,8 @@ def main():
         c=d.select(title,['Prepare Ria Home (initial setup)','View catalogue and setup status','Restore original layout (exact checkpoint only)','Update visible shows / artwork','Restore previous show selection'])
         if c<0:return
         if c==1:
-            d.textviewer(title,'\n'.join([cat.SHOWS[k][0] for k in previous['visible']])+f'\n\nSaved catalogue: {"present" if current else "not staged"}\nPosters: {len(previous["art"])} / {len(previous["visible"])}\nHero images: {len(previous.get("hero",{}))} / {len(previous["visible"])}\nPlayback disabled. No viewing history or permissions inherited. Artwork, where available, from TMDb.')
+            posters,heroes=reviewed_images.coverage(previous)
+            d.textviewer(title,'\n'.join([cat.SHOWS[k][0] for k in previous['visible']])+f'\n\nSaved catalogue: {"present" if current else "not staged"}\nPoster references: {posters} / {len(previous["visible"])}\nHero references: {heroes} / {len(previous["visible"])}\nIncludes fixed public artwork fallbacks. Actual image delivery depends on the source.\nPlayback disabled. No viewing history or permissions inherited. Artwork from TMDb and reviewed public show-image links.')
             return
         if c==2:
             if d.yesno(title,'Restore the original Ria layout, only if the checkpoint still matches?'):
@@ -46,7 +47,8 @@ def main():
                 if p.iscanceled() or monitor.abortRequested():return
             finally:p.close()
         data=cat.selected(selected,art,hero)
-        artwork_report=f'{status}. Posters: {len(art)}/{len(selected)}. Hero images: {len(hero)}/{len(selected)}. Missing posters use readable title cards.'
+        posters,heroes=reviewed_images.coverage(data)
+        artwork_report=f'{status}. Poster references: {posters}/{len(selected)}. Hero references: {heroes}/{len(selected)} (including reviewed public links). Image delivery is not verified here.'
         guard()
         if c==3:
             if d.yesno(title,'Update only Ria show visibility and artwork metadata? No playback permissions are granted.'):

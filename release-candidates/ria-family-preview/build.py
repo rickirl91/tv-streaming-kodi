@@ -3,7 +3,7 @@ import ast,zipfile,hashlib
 from xml.etree import ElementTree as ET
 HERE=Path(__file__).parent
 ADDON='plugin.video.tvstreaming.ria'
-VERSION='0.1.1'
+VERSION='0.1.2'
 def build():
     dest=HERE/'build'/(ADDON+'-'+VERSION+'.zip');dest.parent.mkdir(exist_ok=True)
     src=HERE/ADDON
