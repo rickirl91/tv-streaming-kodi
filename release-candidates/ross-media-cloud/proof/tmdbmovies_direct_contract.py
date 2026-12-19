@@ -26,7 +26,10 @@ KNOWN_PATHS={'','/','/play','/play_movie','/play_episode','/playmovie','/playepi
 # both kinds; {id} is TMDb for movies but TVDb for episodes.
 # Do not assume the provider ID system from the destination field name.
 IDENTITY={'tmdb','id'}
-TITLE_FIELDS={'title','name','originaltitle','original_title','showname','clearname','tvshowtitle'}
+# The backup has a distinct show-name parameter in its episode route. Only
+# conventional show/title aliases are candidates; never allow arbitrary keys.
+SHOW_TITLE_FIELDS={'show','tvshow','series'}|{prefix+sep+suffix for prefix in ('show','tvshow','tv_show','series','tv') for sep in ('','_') for suffix in ('title','name')}
+TITLE_FIELDS={'title','name','originaltitle','original_title','showname','clearname','tvshowtitle'}|SHOW_TITLE_FIELDS
 TITLE_KEYS={'title','name','originaltitle','showname','clearname','tvshowtitle'}
 METADATA_KEYS=TITLE_KEYS|{'year','showyear','imdb','tvdb','language'}
 FIELDS|=TITLE_FIELDS|{'showyear'}
@@ -43,6 +46,8 @@ def placeholder(value):
     return key,'plain'
 
 def metadata_binding(field,key,encoding):
+    if field in SHOW_TITLE_FIELDS:
+        return key in {'showname','clearname','tvshowtitle','originaltitle'} and (encoding=='plain' or key in ENCODABLE)
     if field in TITLE_FIELDS:return key in TITLE_KEYS and (encoding=='plain' or key in ENCODABLE)
     if encoding!='plain':return False
     return key in {
@@ -116,7 +121,7 @@ def contract(raw,media):
                     else:return None,'AMBIGUOUS_PROVIDER_ID'
                 elif k in SEASON_KEYS and encoding=='plain' and key=='season':seasons.append(k)
                 elif k in EPISODE_KEYS and encoding=='plain' and key=='episode':episodes.append(k)
-                elif metadata_binding(k,key,encoding):pass
+                elif metadata_binding(k,key,encoding) and (k not in SHOW_TITLE_FIELDS or media=='episode'):pass
                 else:return None,'UNREVIEWED_PLACEHOLDER'
             elif k in ID_KEYS|SEASON_KEYS|EPISODE_KEYS|{'show_id','movie_id','episode_id','imdb','imdb_id','tvdb','tvdb_id'}:return None,'STATIC_IDENTITY'
             elif not SAFE_LITERAL.fullmatch(val):return None,'UNREVIEWED_LITERAL'

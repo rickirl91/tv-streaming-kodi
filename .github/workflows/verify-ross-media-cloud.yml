@@ -19,6 +19,7 @@ jobs:
       - run: python release-candidates/ross-media-cloud/test_candidate.py
       - run: python release-candidates/ross-media-cloud/proof/test_fixture_owner.py
       - run: python release-candidates/ross-media-cloud/proof/test_tmdbmovies_direct_contract.py
+      - run: python release-candidates/ross-media-cloud/proof/test_tmdbmovies_adult_playback.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
