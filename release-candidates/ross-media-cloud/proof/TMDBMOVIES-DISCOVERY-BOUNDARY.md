@@ -1,0 +1,7 @@
+# TMDb Movies source-discovery boundary (compile-only)
+
+The current installed 1.1.382 source was reported to have the exact reviewed fingerprint. The preceding guard clone compiled on the user's actual backup. This stage targets the reported raw scan handoff at L5582–5583, before source cache writes, source selection, ResultsWindow and autoplay. It creates a separate in-memory AST, never imports or executes the backup source or writes its clone to disk. The original source is unchanged.
+
+The proof replaces the two known prior pack/source-cache calls by misses, denies earlier negative native dispatch, removes later sibling statements along the cutoff path, rejects unexpected direct playback calls, and captures only bounded aggregate field-presence counts. No source URI, provider record, or credential is returned or printed. Cancellation, malformed results, revoked guard, unexpected anchors and unsupported enclosing control flow fail closed. Local regression coverage executes synthetic code only.
+
+Run against the existing private backup: `python3 proof/tmdbmovies_discovery_boundary.py --backup /path/to/backup.zip` from the candidate directory. The actual-source test only compiles. It does not verify actual cache return contracts, indirect calls, dependency isolation, provider authentication, source identity, or provider availability. The reported scan extraction may still yield request-derived or stale provider data; field presence is never a provenance signal. No playback grant, installer, live configuration, or child activation is included.
