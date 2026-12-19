@@ -32,3 +32,10 @@ Install the new ZIP in Cricky. Do not prepare Home again. Open PETFLIX Ria paren
 Unit tests cover fixed seeds, strict policy/route validation, exact poster matching, fallback, scoped files, checkpoint rollback, stale state, independently changed state, symlink rejection, separate child route mocks, no native playback API use and independent selection updates. Live Xbox rendering, artwork provider calls and playback not tested by this version. Ria 0.1.0 Xbox preview showed three Home rows and selection, but generic placeholder artwork. No production authorization deployed. Parent-only display controls cannot substitute for episode-level playback protection.
 
 Source reuse: child_gate.py, child_menu.py, compat_versions.py byte-for-byte from Switch Route 0.1.13 (a3f9314487e4ec95a7dbe4a45c1b2c4ff6c0a62d2f40d062816b7cd0afdb70b6). Navigation shape adapted from exact recovery 0.5.41~rc1 (7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4). No private local artwork or configuration included.
+
+## Xbox acceptance checkpoint — 19 December 2026
+
+- 0.1.0: Home rows and title navigation observed in user recording.
+- 0.1.1: nine posters and selected-title hero transitions observed; three remaining fallback cards identified.
+- 0.1.2: parent reports artwork is now fixed. Artwork acceptance PASS (user report); no specific image URLs or playback source audited on device.
+- Native Ria profile switching was previously reported working. Protected playback remains disabled; no child playback or full security acceptance inferred.
