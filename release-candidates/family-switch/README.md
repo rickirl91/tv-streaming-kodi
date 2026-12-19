@@ -1,0 +1,12 @@
+# PETFLIX family switching 0.1.7 candidate (supervised only)
+
+Built from the exact published 0.1.6 selector and route. No changes to native profile settings, PINs, startup/login XML, artwork, the curated catalogue, or playback authorization. Existing adult PIN prompts remain native. Four adult destinations preserve their original prompted LoadProfile actions. Child entry requires both Kodi's existing native lock inventory and each destination's separate profile, database and sources, restricted settings, file manager, add-on manager, programs and read-only source/database settings. A failed/missing child check disables that destination, not adult switching. Native check is configuration evidence, not proof of effective access control.
+
+## Parent acceptance
+From Cricky install the selector then route 0.1.7 manually. Open Switch Route and select **Preview child profile locks and Switch User routes**. If either child is REVIEW, do not relax any lock. Report the fixed status only. The preview does not edit Power menus, and the launcher only handles pre-existing supported shortcuts. If neither route is present, stop at the preview; a separate reviewed wiring step is needed.
+
+Then select **Install / upgrade native selector trial**. It accepts only the exact 0.1.6 or this 0.1.7 native window; restart Kodi completely. In supervised Cricky verify normal adult switching with correct PIN, wrong PIN and cancel. Enter Ross without PIN, verify catalogue and settings/file manager/add-on restrictions, switch back to Cricky: cancel and incorrect PIN must stay out; only the correct PIN may switch. Repeat for Ria only after native security preview passes; verify her own content safeguards. Do not leave children unsupervised until all controls pass. Do not enable new playback routes. Confirm Guest and other adult behavior unchanged. Child power routes must be verified before entering from this selector; native login screen remains fallback.
+
+Rollback: from idle Cricky choose **Restore native 0.1.6 selector window** in Switch Route 0.1.7. Exact previous XML is packaged and validated. Fully restart Kodi; the selector recognizes the old reviewed native window and retains adult-only behavior. Original 0.1.6 ZIPs remain available for manual rollback. No login, startup or profile configuration files change.
+
+Limitations: no actual Xbox checks at build time; config tests are not security acceptance. No automatic child menu wiring when no reviewed route exists. No service shutdown bypass. No cloud grants or YouTube changes.

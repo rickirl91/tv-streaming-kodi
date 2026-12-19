@@ -17,6 +17,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python release-candidates/ross-media-cloud/test_candidate.py
+      - run: python release-candidates/ross-media-cloud/proof/test_fixture_owner.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

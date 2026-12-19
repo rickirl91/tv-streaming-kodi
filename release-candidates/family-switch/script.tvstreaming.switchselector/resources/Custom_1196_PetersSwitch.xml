@@ -1,0 +1,402 @@
+<window type="window" id="1196">
+  <defaultcontrol always="true">100</defaultcontrol>
+  <previouswindow>10000</previouswindow>
+  <onload condition="![String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing]">ReplaceWindow(Home)</onload>
+  <onunload>ClearProperty(PetersPlus.SwitchNative.Ready,Home)</onunload>
+  <onunload>ClearProperty(PetersPlus.SwitchNative.Origin,Home)</onunload>
+  <onunload>ClearProperty(PetersPlus.SwitchNative.Backdrop,Home)</onunload>
+  <onunload>ClearProperty(PetersPlus.SwitchNative.Ross,Home)</onunload>
+  <onunload>ClearProperty(PetersPlus.SwitchNative.Ria,Home)</onunload>
+  <controls>
+    <control type="image" id="10">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <aspectratio>stretch</aspectratio>
+      <texture>$INFO[Window(Home).Property(PetersPlus.SwitchNative.Backdrop)]</texture>
+      <animation effect="zoom" start="100" end="118" center="auto" time="6500" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
+    </control>
+    <include content="Background_StartUp_Snow" condition="System.HasAddon(resource.images.arctic.splash)">
+      <param name="visible">System.Date(12-01,12-31) | System.Date(12-31) | System.Date(01-01,01-07)</param>
+    </include>
+    <control type="image">
+      <left>905</left>
+      <top>28</top>
+      <width>110</width>
+      <height>104</height>
+      <aspectratio>stretch</aspectratio>
+      <texture>special://masterprofile/addon_data/script.tvstreaming.brandstartup/art/ribbon.gif</texture>
+    </control>
+    <control type="image">
+      <left>810</left>
+      <top>144</top>
+      <width>300</width>
+      <height>48</height>
+      <aspectratio>stretch</aspectratio>
+      <texture>special://masterprofile/addon_data/script.tvstreaming.petersbrand/art/word.png</texture>
+    </control>
+    <control type="label">
+      <left>0</left>
+      <top>220</top>
+      <width>1920</width>
+      <height>100</height>
+      <font>font_title_huge</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFFFFFFF</textcolor>
+      <label>Who's watching?</label>
+    </control>
+    <control type="image">
+      <left>188</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Cricky)]</texture>
+      <visible>!Control.HasFocus(100)</visible>
+    </control>
+    <control type="image">
+      <left>175</left>
+      <top>410</top>
+      <width>250</width>
+      <height>250</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Cricky)]</texture>
+      <visible>Control.HasFocus(100)</visible>
+    </control>
+    <control type="image">
+      <left>169</left>
+      <top>404</top>
+      <width>262</width>
+      <height>262</height>
+      <texture>special://home/addons/script.tvstreaming.selectorpolish/resources/glow.png</texture>
+      <aspectratio>keep</aspectratio>
+      <visible>Control.HasFocus(100)</visible>
+    </control>
+    <control type="label">
+      <left>188</left>
+      <top>683</top>
+      <width>224</width>
+      <height>45</height>
+      <font>font_main_bold</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFFFFFFF</textcolor>
+      <label>Cricky</label>
+      <visible>String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.CleanAvatars),1)</visible>
+    </control>
+    <control type="button" id="100">
+      <left>188</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <label />
+      <texturefocus>-</texturefocus>
+      <texturenofocus>-</texturenofocus>
+      <onleft>105</onleft>
+      <onright>101</onright>
+      <onup>100</onup>
+      <ondown>199</ondown>
+      <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + !String.IsEqual(System.ProfileName,Cricky)">LoadProfile(Cricky,prompt)</onclick>
+    <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + String.IsEqual(System.ProfileName,Cricky)">ReplaceWindow(Home)</onclick></control>
+    <control type="image">
+      <left>452</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Ricky)]</texture>
+      <visible>!Control.HasFocus(101)</visible>
+    </control>
+    <control type="image">
+      <left>439</left>
+      <top>410</top>
+      <width>250</width>
+      <height>250</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Ricky)]</texture>
+      <visible>Control.HasFocus(101)</visible>
+    </control>
+    <control type="image">
+      <left>433</left>
+      <top>404</top>
+      <width>262</width>
+      <height>262</height>
+      <texture>special://home/addons/script.tvstreaming.selectorpolish/resources/glow.png</texture>
+      <aspectratio>keep</aspectratio>
+      <visible>Control.HasFocus(101)</visible>
+    </control>
+    <control type="label">
+      <left>452</left>
+      <top>683</top>
+      <width>224</width>
+      <height>45</height>
+      <font>font_main_bold</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFFFFFFF</textcolor>
+      <label>Ricky</label>
+      <visible>String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.CleanAvatars),1)</visible>
+    </control>
+    <control type="button" id="101">
+      <left>452</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <label />
+      <texturefocus>-</texturefocus>
+      <texturenofocus>-</texturenofocus>
+      <onleft>100</onleft>
+      <onright>102</onright>
+      <onup>101</onup>
+      <ondown>199</ondown>
+      <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + !String.IsEqual(System.ProfileName,Ricky)">LoadProfile(Ricky,prompt)</onclick>
+    <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + String.IsEqual(System.ProfileName,Ricky)">ReplaceWindow(Home)</onclick></control>
+    <control type="image">
+      <left>716</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Christine)]</texture>
+      <visible>!Control.HasFocus(102)</visible>
+    </control>
+    <control type="image">
+      <left>703</left>
+      <top>410</top>
+      <width>250</width>
+      <height>250</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Christine)]</texture>
+      <visible>Control.HasFocus(102)</visible>
+    </control>
+    <control type="image">
+      <left>697</left>
+      <top>404</top>
+      <width>262</width>
+      <height>262</height>
+      <texture>special://home/addons/script.tvstreaming.selectorpolish/resources/glow.png</texture>
+      <aspectratio>keep</aspectratio>
+      <visible>Control.HasFocus(102)</visible>
+    </control>
+    <control type="label">
+      <left>716</left>
+      <top>683</top>
+      <width>224</width>
+      <height>45</height>
+      <font>font_main_bold</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFFFFFFF</textcolor>
+      <label>Christine</label>
+      <visible>String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.CleanAvatars),1)</visible>
+    </control>
+    <control type="button" id="102">
+      <left>716</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <label />
+      <texturefocus>-</texturefocus>
+      <texturenofocus>-</texturenofocus>
+      <onleft>101</onleft>
+      <onright>103</onright>
+      <onup>102</onup>
+      <ondown>199</ondown>
+      <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + !String.IsEqual(System.ProfileName,Christine)">LoadProfile(Christine,prompt)</onclick>
+    <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + String.IsEqual(System.ProfileName,Christine)">ReplaceWindow(Home)</onclick></control>
+    <control type="image">
+      <left>980</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Ross)]</texture>
+      <visible>!Control.HasFocus(103)</visible>
+    </control>
+    <control type="image">
+      <left>967</left>
+      <top>410</top>
+      <width>250</width>
+      <height>250</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Ross)]</texture>
+      <visible>Control.HasFocus(103)</visible>
+    </control>
+    <control type="image">
+      <left>961</left>
+      <top>404</top>
+      <width>262</width>
+      <height>262</height>
+      <texture>special://home/addons/script.tvstreaming.selectorpolish/resources/glow.png</texture>
+      <aspectratio>keep</aspectratio>
+      <visible>Control.HasFocus(103)</visible>
+    </control>
+    <control type="label">
+      <left>980</left>
+      <top>683</top>
+      <width>224</width>
+      <height>45</height>
+      <font>font_main_bold</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFFFFFFF</textcolor>
+      <label>Ross</label>
+      <visible>String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.CleanAvatars),1)</visible>
+    </control>
+    <control type="button" id="103">
+      <left>980</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <label />
+      <texturefocus>-</texturefocus>
+      <texturenofocus>-</texturenofocus>
+      <onleft>102</onleft>
+      <onright>104</onright>
+      <onup>103</onup>
+      <ondown>199</ondown>
+      <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ross),1) + !String.IsEqual(System.ProfileName,Ross)">LoadProfile(Ross,prompt)</onclick>
+      <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + String.IsEqual(System.ProfileName,Ross)">ReplaceWindow(Home)</onclick>
+      <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + !String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ross),1) + !String.IsEqual(System.ProfileName,Ross)">Notification(PETFLIX,Profile security requires parent review,3000)</onclick>
+    </control>
+    <control type="image">
+      <left>1244</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Ria)]</texture>
+      <visible>!Control.HasFocus(104)</visible>
+    </control>
+    <control type="image">
+      <left>1231</left>
+      <top>410</top>
+      <width>250</width>
+      <height>250</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Ria)]</texture>
+      <visible>Control.HasFocus(104)</visible>
+    </control>
+    <control type="image">
+      <left>1225</left>
+      <top>404</top>
+      <width>262</width>
+      <height>262</height>
+      <texture>special://home/addons/script.tvstreaming.selectorpolish/resources/glow.png</texture>
+      <aspectratio>keep</aspectratio>
+      <visible>Control.HasFocus(104)</visible>
+    </control>
+    <control type="label">
+      <left>1244</left>
+      <top>683</top>
+      <width>224</width>
+      <height>45</height>
+      <font>font_main_bold</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFFFFFFF</textcolor>
+      <label>Ria</label>
+      <visible>String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.CleanAvatars),1)</visible>
+    </control>
+    <control type="button" id="104">
+      <left>1244</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <label />
+      <texturefocus>-</texturefocus>
+      <texturenofocus>-</texturenofocus>
+      <onleft>103</onleft>
+      <onright>105</onright>
+      <onup>104</onup>
+      <ondown>199</ondown>
+      <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ria),1) + !String.IsEqual(System.ProfileName,Ria)">LoadProfile(Ria,prompt)</onclick>
+      <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + String.IsEqual(System.ProfileName,Ria)">ReplaceWindow(Home)</onclick>
+      <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + !String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ria),1) + !String.IsEqual(System.ProfileName,Ria)">Notification(PETFLIX,Profile security requires parent review,3000)</onclick>
+    </control>
+    <control type="image">
+      <left>1508</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Guest)]</texture>
+      <visible>!Control.HasFocus(105)</visible>
+    </control>
+    <control type="image">
+      <left>1495</left>
+      <top>410</top>
+      <width>250</width>
+      <height>250</height>
+      <aspectratio>keep</aspectratio>
+      <texture diffuse="special://home/addons/script.tvstreaming.selectorfinish/resources/avatar-mask.png">$INFO[Window(Home).Property(PetersPlus.SwitchAvatar.Guest)]</texture>
+      <visible>Control.HasFocus(105)</visible>
+    </control>
+    <control type="image">
+      <left>1489</left>
+      <top>404</top>
+      <width>262</width>
+      <height>262</height>
+      <texture>special://home/addons/script.tvstreaming.selectorpolish/resources/glow.png</texture>
+      <aspectratio>keep</aspectratio>
+      <visible>Control.HasFocus(105)</visible>
+    </control>
+    <control type="label">
+      <left>1508</left>
+      <top>683</top>
+      <width>224</width>
+      <height>45</height>
+      <font>font_main_bold</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFFFFFFF</textcolor>
+      <label>Guest</label>
+      <visible>String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.CleanAvatars),1)</visible>
+    </control>
+    <control type="button" id="105">
+      <left>1508</left>
+      <top>423</top>
+      <width>224</width>
+      <height>224</height>
+      <label />
+      <texturefocus>-</texturefocus>
+      <texturenofocus>-</texturenofocus>
+      <onleft>104</onleft>
+      <onright>100</onright>
+      <onup>105</onup>
+      <ondown>199</ondown>
+      <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + !String.IsEqual(System.ProfileName,Guest)">LoadProfile(Guest,prompt)</onclick>
+    <onclick condition="String.IsEqual(Window(Home).Property(PetersPlus.SwitchNative.Ready),0.1.7) + [String.IsEqual(System.ProfileName,Cricky) | String.IsEqual(System.ProfileName,Ricky) | String.IsEqual(System.ProfileName,Christine) | String.IsEqual(System.ProfileName,Guest) | String.IsEqual(System.ProfileName,Ross) | String.IsEqual(System.ProfileName,Ria)] + String.IsEqual(System.ProfileName,Window(Home).Property(PetersPlus.SwitchNative.Origin)) + System.HasLocks + System.HasLoginScreen + !System.IsMaster + !Player.Playing + String.IsEqual(System.ProfileName,Guest)">ReplaceWindow(Home)</onclick></control>
+    <control type="label" id="11">
+      <left>0</left>
+      <top>770</top>
+      <width>1920</width>
+      <height>50</height>
+      <font>font_title</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFCCCCCC</textcolor>
+      <label>Currently watching: $INFO[System.ProfileName]</label>
+    </control>
+    <control type="button" id="199">
+      <left>810</left>
+      <top>855</top>
+      <width>300</width>
+      <height>64</height>
+      <font>font_title</font>
+      <align>center</align>
+      <label>Cancel</label>
+      <texturefocus>-</texturefocus>
+      <texturenofocus>-</texturenofocus>
+      <textcolor>FFAAAAAA</textcolor>
+      <focusedcolor>FFFFFFFF</focusedcolor>
+      <onup>100</onup>
+      <ondown>199</ondown>
+      <onleft>199</onleft>
+      <onright>199</onright>
+      <onclick>ReplaceWindow(Home)</onclick>
+    </control>
+  </controls>
+</window>

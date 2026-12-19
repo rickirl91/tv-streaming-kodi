@@ -87,7 +87,9 @@ class Candidate(unittest.TestCase):
                 def isPlaying(self):return self.playing
                 def isPlayingVideo(self):return self.playing
                 def getPlayingFile(self):return self.url
-                def stop(self):self.stops+=1;self.playing=False;events.put('stopped')
+                def stop(self):
+                    self.stops+=1;self.playing=False
+                    if fault!='no_stop_event':events.put('stopped')
             p=Player()
             class Monitor:
                 def abortRequested(self):return False
@@ -107,6 +109,10 @@ class Candidate(unittest.TestCase):
             result=sourceproof.run_session(source=path,guard=lambda:None,current=lambda:current[0],context=lambda:context[0],stamp=lambda:stamp[0],initial_stamp=stamp[0],player=p,events=events,monitor=Monitor(),playlist_size=lambda:playlist[0],launch=launch,clock=lambda:t[0],stable_seconds=.4,start_timeout=.4)
             return result,p
         report,player=run();self.assertTrue(report['passed']);self.assertTrue(report['stop_confirmed']);self.assertEqual(report['av_started'],1);self.assertEqual(player.stops,1)
+        # Actual Xbox fixture test: stop() succeeded, but no stopped callback was delivered.
+        report,player=run('no_stop_event')
+        self.assertTrue(report['passed']);self.assertTrue(report['stop_confirmed'])
+        self.assertFalse(report['stop_event']);self.assertEqual(player.stops,1)
         for fault in ('policy','profile','source','multi','file','duplicate','no_event'):
             with self.subTest(fault=fault):
                 report,player=run(fault);self.assertFalse(report['passed'])

@@ -1,0 +1,24 @@
+name: Verify PETFLIX family switching
+on:
+  push:
+    branches: [ross-media-cloud-candidate]
+    paths:
+      - 'release-candidates/family-switch/**'
+      - '.github/workflows/verify-family-switch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python release-candidates/family-switch/test_candidate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petflix-family-switch-0.1.7
+          path: release-candidates/family-switch/build/*.zip
+          if-no-files-found: error
