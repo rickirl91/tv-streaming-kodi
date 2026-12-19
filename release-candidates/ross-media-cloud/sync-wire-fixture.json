@@ -1,0 +1,93 @@
+{
+  "body": {
+    "schema": 1,
+    "profile": "ross",
+    "regions": [
+      "IE",
+      "US",
+      "GB",
+      "CA",
+      "AU"
+    ],
+    "revision": 17,
+    "coverage": {
+      "total": 3,
+      "reassessed": 3,
+      "fresh": 3
+    },
+    "checked": [
+      [
+        "movie:123",
+        1799999900
+      ],
+      [
+        "movie:789",
+        1799999900
+      ],
+      [
+        "tv:456",
+        1799999900
+      ]
+    ],
+    "items": [
+      {
+        "key": "movie:123",
+        "title": "Café – test 🚗",
+        "kind": "movie",
+        "date": "2006-06-09",
+        "genres": [
+          16
+        ],
+        "grade": "base",
+        "ratings": [
+          "GB:U"
+        ],
+        "providers": [
+          "netflix"
+        ],
+        "provider_regions": {
+          "netflix": [
+            "IE"
+          ]
+        },
+        "poster": "/poster.jpg",
+        "backdrop": "/backdrop.jpg"
+      },
+      {
+        "key": "movie:789",
+        "title": "Café – test 🚗",
+        "kind": "movie",
+        "date": "2006-06-09",
+        "genres": [
+          16
+        ],
+        "grade": "unrated",
+        "ratings": [],
+        "providers": [
+          "netflix"
+        ],
+        "provider_regions": {
+          "netflix": [
+            "IE"
+          ]
+        },
+        "poster": "/poster.jpg",
+        "backdrop": "/backdrop.jpg"
+      }
+    ],
+    "parent": {
+      "approved": [
+        "movie:789"
+      ],
+      "blocked": []
+    },
+    "generated_at": 1800000000,
+    "expires_at": 1800000300,
+    "version": "013b96a8ca10ea903a33002b84d0974300b964326afcab6da1401a5f60054deb"
+  },
+  "headers": {
+    "ETag": "\"013b96a8ca10ea903a33002b84d0974300b964326afcab6da1401a5f60054deb\"",
+    "X-Catalogue-Revision": "17",
+    "X-Catalogue-Expires": "1800000300"
+  }
+}

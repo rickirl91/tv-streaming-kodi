@@ -82,10 +82,10 @@ class Reader:
         self.origin=origin;self.token=token
         self.opener=build_opener(ProxyHandler({}),NoRedirect(),HTTPSHandler(context=ssl.create_default_context()))
     def _request(self,path,body=None):
-        need(path in ('/v1/catalogue','/v1/movie-grant'),'Invalid cloud route')
+        need(path in ('/v1/catalogue','/v1/movie-grant','/v1/sync-preview'),'Invalid cloud route')
         headers={'Accept':'application/json','Authorization':'Bearer '+self.token}
         if body is not None:headers['Content-Type']='application/json'
-        start=time.monotonic();limit=MAX_BYTES if path=='/v1/catalogue' else 2048
+        start=time.monotonic();limit=MAX_BYTES if path in ('/v1/catalogue','/v1/sync-preview') else 2048
         try:
             with self.opener.open(Request(self.origin+path,headers=headers,data=compact(body) if body is not None else None),timeout=5) as res:
                 need(res.status==200 and res.geturl()==self.origin+path and res.headers.get_content_type()=='application/json','Unexpected cloud response')
@@ -94,12 +94,13 @@ class Reader:
         except HTTPError as exc:
             code=exc.code
             exc.close()
-            raise CloudError('Cloud HTTP '+str(code) if code in (400,401,403,404,429,503) else 'Unexpected cloud HTTP status') from None
+            raise CloudError('Cloud HTTP '+str(code) if code in (400,401,403,404,409,429,503) else 'Unexpected cloud HTTP status') from None
         except CloudError:raise
         except Exception:raise CloudError('Cloud connection unavailable') from None
     def catalogue(self):
         body,headers=self._request('/v1/catalogue');return validate_catalogue(body,int(time.time()),headers)
     def grant(self,payload):return self._request('/v1/movie-grant',payload)[0]
+    def sync_preview(self):return self._request('/v1/sync-preview')
 
 class MovieLease:
     """One exact local binding, monotonic expiry, one use per request. No player."""
@@ -144,5 +145,15 @@ def parent_probe(root,master,guard,dialog,gui):
                 lease=MovieLease(item)
                 try:lines.append('Movie grant: '+('verified (no playback)' if lease.accept(reader.grant(lease.begin())) else 'denied or invalid'))
                 except CloudError as exc:lines.append('Movie grant: '+str(exc))
+        guard()
+        if dialog.yesno('Full catalogue migration preflight','Check whether all cloud assessments, parent decisions and synopsis coverage are ready? Read-only; no catalogue replacement.'):
+            import ross_media_sync
+            try:
+                manifest,headers=reader.sync_preview();guard()
+                need(c.read(root,c.SNAP)==raw and synopses.read(root)[1]==descriptions_raw,'Local catalogue changed; no comparison')
+                migration,_=ross_media_sync.plan(local,manifest,descriptions,int(time.time()),headers)
+                lines.extend(['','Full migration preflight:']+[k.replace('_',' ').capitalize()+': '+str(v) for k,v in migration.items()])
+            except CloudError as exc:
+                lines.append('Full migration preflight: '+('Cloud reassessment incomplete' if str(exc)=='Cloud HTTP 409' else str(exc)))
         guard();dialog.textviewer('Ross cloud shadow report','\n'.join(lines))
     finally:token=None

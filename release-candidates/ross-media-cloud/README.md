@@ -1,4 +1,4 @@
-# Ross cloud shadow / movie grant proof — 0.5.42~rc1
+# Ross cloud shadow / movie grant proof — 0.5.43~rc1
 
 This candidate starts from the exact published 0.5.41~rc1 recovery ZIP, digest 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4. It does not activate YouTube, general movie/TV playback, automatic cloud replacement or a new watchdog.
 
@@ -56,3 +56,27 @@ authentication fixture parsing and inventory sanitization. A local optional
 test also uses the exact Companion candidate Worker source via
 PETFLIX_WORKER_SOURCE. Kodi CI uses the checked-in real Worker wire fixture,
 so it does not need to access another private repository or the live database.
+
+## Full-coverage migration preflight (0.5.43)
+
+The new optional parent-only preflight uses the separate authenticated
+/v1/sync-preview route. The companion/cloud candidate must have its separately
+reviewed preview flag enabled; the usual catalogue reader and movie grants
+remain independently controlled. A partial sweep gives a HOLD, not a
+replacement snapshot. The full manifest carries rejected assessment keys,
+timestamps, parental decisions and revision. The planner requires all old
+local assessment identities to be covered, no older timestamps, exact parent
+approval/block reconciliation, no title/date/kind mismatch and no decrease in
+local synopsis coverage. Favourites and pending discoveries are retained in a
+proposed replacement. The parent screen reports counts only and never saves
+the proposed snapshot. All original recovery, local playback and watchdog
+code remains unchanged. The new synthetic sync-wire-fixture.json was generated
+by the actual Cloudflare candidate handler.
+
+The targeted proof/tmdbmovies_boundary.py tool verifies the three original
+TMDb Movies 1.1.382 source members against the user's backup fingerprints
+before reporting native dispatch function names and bounded AST dependency
+expressions. It redacts non-identity string, byte, and numeric literals;
+does not inspect settings or perform requests; and never prints full source
+or stream URLs. A source anchor or Kodi title label is not actual provider
+provenance. Do not enable protected playback on the strength of the report.

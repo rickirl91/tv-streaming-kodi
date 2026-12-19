@@ -71,4 +71,22 @@ class LiveShadow(unittest.TestCase):
         self.assertIn('resolver.py [setResolvedUrl]',report)
         for S in ('PRIVATE_TOKEN','SECRET_VALUE','PRIVATE_KEY','PRIVATE_SETTINGS','password=','plugin://'):self.assertNotIn(S,report)
 
+    def test_exact_tmdbmovies_boundary_redacts_literals_and_checks_hash(self):
+        import hashlib
+        from tmdbmovies_boundary import inspect
+        source=b"""import xbmcplugin
+def play_movie(tmdb_id):
+    private = 'https://PRIVATE.example/?secret=TOKEN'
+    item = make_item(private, 'tmdb_id', 987654321)
+    item.setProperty('IsPlayable', 'private-value')
+    xbmcplugin.setResolvedUrl(1, True, item)
+"""
+        rel='resources/lib/entry.py';b=io.BytesIO()
+        with zipfile.ZipFile(b,'w') as z:z.writestr('addons/plugin.video.tmdbmovies/'+rel,source)
+        with zipfile.ZipFile(b) as z:
+            report='\n'.join(inspect(z,{rel:hashlib.sha256(source).hexdigest()[:16]}))
+            self.assertIn('setResolvedUrl',report);self.assertIn('play_movie(tmdb_id)',report);self.assertIn('tmdb_id',report)
+            for secret in ('PRIVATE.example','TOKEN','private-value','987654321'):self.assertNotIn(secret,report)
+            self.assertIn('fingerprint mismatch','\n'.join(inspect(z,{rel:'00000000'})))
+ 
 if __name__=='__main__':unittest.main(verbosity=2)
