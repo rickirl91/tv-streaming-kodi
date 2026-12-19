@@ -197,15 +197,23 @@ def adapt(original, flag, anchors=Anchors(), override_anchors=()):
                  n.func.id if isinstance(n.func, ast.Name) else '') in forbidden]
     identity.need(not residual, 'UNREVIEWED_DIRECT_CALL'+
                   ((' at L'+str(residual[0].lineno)) if residual else ''))
-    identity.need(sum(isinstance(n, ast.Return) for n in ast.walk(fn)) == 1,
+    # A nested scanner or progress callback has its own return scope. Its
+    # local return cannot return from list_sources_discovery. Keep nested
+    # bodies in the forbidden-dispatch audit above, but verify the *outer*
+    # function's single capture return rather than counting helper returns.
+    outer_returns = [n for n in identity.scope_nodes(fn) if isinstance(n, ast.Return)]
+    identity.need(len(outer_returns) == 1 and isinstance(outer_returns[0].value, ast.Call)
+                  and dotted(outer_returns[0].value.func) == BOUNDARY + '.capture',
                   'UNREVIEWED_RETURN_PATH')
+    nested_returns = sum(isinstance(n, ast.Return) for n in ast.walk(fn)) - len(outer_returns)
     identity.need(not any(isinstance(n, (ast.Yield, ast.YieldFrom)) for n in ast.walk(fn)),
                   'UNREVIEWED_GENERATOR')
     module = ast.fix_missing_locations(module)
     compile(module, '<PETFLIX private discovery preview>', 'exec')
     return module, {'guarded_assignments': len(wrapped),
                     'denied_negative_dispatch_sites': rw.denied_dispatch,
-                    'cache_pack_misses': len(rw.misses)}
+                    'cache_pack_misses': len(rw.misses),
+                    'nested_helper_returns': nested_returns}
 
 
 def scan_evidence(fn):
@@ -247,6 +255,7 @@ def main():
         print('  Identity assignments guarded: '+str(proof['guarded_assignments']))
         print('  Reviewed pack/cache lookup calls replaced by in-memory misses: '+str(proof['cache_pack_misses']))
         print('  Direct negative native dispatch calls replaced by denial: '+str(proof['denied_negative_dispatch_sites']))
+        print('  Local helper returns (not outer playback exits): '+str(proof['nested_helper_returns']))
         print('  Raw scan source handoff: L5583; later selection code excluded')
         print('  Never returns actual source records or URLs; shape only')
     except identity.Hold as exc:
