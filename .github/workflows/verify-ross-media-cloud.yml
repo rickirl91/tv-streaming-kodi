@@ -17,6 +17,10 @@ jobs:
         with:
           python-version: '3.11'
       - run: python release-candidates/ross-media-cloud/test_candidate.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python release-candidates/ross-media-cloud/proof/test_live_shadow.py
       - run: python release-candidates/ross-media-cloud/build.py
       - uses: actions/upload-artifact@v4
         with:

@@ -20,3 +20,39 @@ The optional movie-grant check only verifies the existing parent-bound movie's c
 Rollback: the accepted 0.5.41 recovery ZIP remains on the usual installation page; this candidate makes no profile or catalogue migration. Keep existing backups and do not install on the Xbox before the live reader and actual source paths are reviewed.
 
 wire-fixture.json was generated using actual Worker handlers in the Companion repository with synthetic data (scripts/ross-media-wire-fixture.mjs); Python tests verify it without a network request.
+
+## Supervised iMac D1 wire proof (no deployment)
+
+The first sweep is allowed to be incomplete for this test. Do not treat the
+result as catalogue replacement approval. The live proof executes exactly one
+bounded read-only SQL statement against the already-configured dedicated D1
+database, capturing assessment rows, parent decisions and revision together.
+It locally replays that snapshot through the pinned candidate JavaScript reader
+(including scoped-token rejection and ETag handling), then validates the actual
+wire response with the recovery ZIP's Python catalogue validator. The proof
+prints counts only. Raw title/parent rows remain in process memory, not a local
+snapshot or report. No API credentials, production flags, scheduled jobs,
+permissions or Xbox files are changed. This does not test the deployed HTTP
+endpoint or make a claim about actual Xbox compatibility.
+
+Fetch the two candidate branches and archive this directory plus the pinned
+recovery ZIP from the Kodi branch in a temporary directory. The Companion
+repository must contain commit d0988cacb01392ba37dc963a6efb5f9844ac7ae0; its
+exact reader files are archived by the proof. Then run:
+
+    python3 release-candidates/ross-media-cloud/proof/live_shadow.py --cloud-repo "$HOME/Downloads/petflix-ross-cloud" --backup "$HOME/Library/Application Support/TV Streaming Backup/backups/candidate-20261214T082412Z-fa659ed4.zip"
+
+The optional backup audit inspects only installed player definitions and bounded
+add-on source code; it reports recognised movie/episode routes by add-on ID and
+version and a small set of native resolution anchors. No raw player definition,
+source code, credentials, settings, playable URL or family profile information
+is printed. Source anchors are not authorization, source provenance or proof
+of supported playback. Review the precise dependency before building a
+protected adapter for legitimately available streams.
+
+The offline regression suite (proof/test_live_shadow.py) executes the exact
+SQL against a synthetic SQLite database and tests its revision, coverage,
+authentication fixture parsing and inventory sanitization. A local optional
+test also uses the exact Companion candidate Worker source via
+PETFLIX_WORKER_SOURCE. Kodi CI uses the checked-in real Worker wire fixture,
+so it does not need to access another private repository or the live database.
