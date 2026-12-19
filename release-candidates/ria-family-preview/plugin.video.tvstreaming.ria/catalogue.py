@@ -18,7 +18,7 @@ SHOWS={
 GROUPS={'learning':'Songs & learning','gentle':'Gentle stories','adventures':'Little adventures'}
 DEFAULT=('ms-rachel','peppa-pig','puffin-rock','sarah-duck','in-the-night-garden','twirlywoos')
 IMAGE=re.compile(r'/[A-Za-z0-9_-]{1,100}\.(?:jpg|jpeg|png)')
-BASE='https://image.tmdb.org/t/p/w342'
+BASE='https://image.tmdb.org/t/p/'
 LIMIT=32768
 def strict_pairs(pairs):
     out={}
@@ -28,7 +28,7 @@ def strict_pairs(pairs):
     return out
 
 def validate(data):
-    if not isinstance(data,dict) or set(data)!={'version','profile','visible','art'} or type(data['version']) is not int or data['version']!=1 or data['profile']!='Ria':
+    if not isinstance(data,dict) or type(data.get('version')) is not int or data['version'] not in (1,2) or set(data)!=({'version','profile','visible','art'} | ({'hero'} if data['version']==2 else set())) or data['profile']!='Ria':
         raise ValueError('Invalid Ria catalogue.')
     visible=data['visible'];art=data['art']
     if (not isinstance(visible,list) or len(visible)>len(SHOWS) or
@@ -39,6 +39,9 @@ def validate(data):
     for k,v in art.items():
         if not isinstance(v,str) or not IMAGE.fullmatch(v):
             raise ValueError('Invalid artwork path.')
+    hero=data.get('hero',{})
+    if not isinstance(hero,dict) or not set(hero).issubset(visible) or any(not isinstance(v,str) or not IMAGE.fullmatch(v) for v in hero.values()):
+        raise ValueError('Invalid hero artwork.')
     return data
 
 def decode(raw):
@@ -48,9 +51,9 @@ def decode(raw):
 def encode(data):
     return (json.dumps(validate(data),ensure_ascii=False,indent=2)+'\n').encode()
 
-def selected(keys,art=None):
+def selected(keys,art=None,hero=None):
     if not isinstance(keys,(tuple,list)):raise ValueError('Invalid selection.')
-    return validate({'version':1,'profile':'Ria','visible':list(keys),'art':art or {}})
+    return validate({'version':2,'profile':'Ria','visible':list(keys),'art':art or {},'hero':hero or {}})
 
 def shown(data,group):
     validate(data)
@@ -65,12 +68,17 @@ def title(data,key):
 def poster(data,key):
     title(data,key)
     path=data['art'].get(key)
-    return BASE+path if path else ''
+    return BASE+'w342'+path if path else ''
+
+def backdrop(data,key):
+    title(data,key)
+    path=data.get('hero',{}).get(key)
+    return BASE+'w780'+path if path else ''
 
 def normalized(value):
     return ''.join(c for c in unicodedata.normalize('NFKC',value).casefold() if c.isalnum())
 
-def match_art(key,response):
+def match_images(key,response):
     """Exact title/year, explicit non-adult, unique result; no ratings/permission inference."""
     name,year,_,_=SHOWS[key]
     if not isinstance(response,dict) or response.get('page')!=1 or response.get('total_pages')!=1:return None
@@ -83,5 +91,7 @@ def match_art(key,response):
         if not isinstance(n,str) or normalized(n)!=normalized(name) or not isinstance(date,str) or not re.fullmatch(str(year)+r'-\d{2}-\d{2}',date):continue
         matches.append(r)
     if len(matches)!=1 or matches[0].get('adult') is not False:return None
-    path=matches[0].get('poster_path')
-    return path if isinstance(path,str) and IMAGE.fullmatch(path) else None
+    return {f:matches[0][source] for f,source in (('poster','poster_path'),('hero','backdrop_path')) if isinstance(matches[0].get(source),str) and IMAGE.fullmatch(matches[0][source])}
+
+def match_art(key,response):
+    return (match_images(key,response) or {}).get('poster')

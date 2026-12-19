@@ -3,7 +3,7 @@ import catalogue as cat,layout,artwork
 
 def main():
     import xbmc,xbmcgui
-    from context import parent
+    from context import parent,ross_art_root
     d=xbmcgui.Dialog();title='PETFLIX Ria'
     try:
         root,master,guard=parent()
@@ -12,7 +12,7 @@ def main():
         c=d.select(title,['Prepare Ria Home (initial setup)','View catalogue and setup status','Restore original layout (exact checkpoint only)','Update visible shows / artwork','Restore previous show selection'])
         if c<0:return
         if c==1:
-            d.textviewer(title,'\n'.join([cat.SHOWS[k][0] for k in previous['visible']])+f'\n\nSaved catalogue: {"present" if current else "not staged"}\nArtwork: {len(previous["art"])}\nPlayback disabled. No viewing history or permissions inherited. Artwork, where available, from TMDb.')
+            d.textviewer(title,'\n'.join([cat.SHOWS[k][0] for k in previous['visible']])+f'\n\nSaved catalogue: {"present" if current else "not staged"}\nPosters: {len(previous["art"])} / {len(previous["visible"])}\nHero images: {len(previous.get("hero",{}))} / {len(previous["visible"])}\nPlayback disabled. No viewing history or permissions inherited. Artwork, where available, from TMDb.')
             return
         if c==2:
             if d.yesno(title,'Restore the original Ria layout, only if the checkpoint still matches?'):
@@ -33,24 +33,29 @@ def main():
         if not selected:d.ok(title,'Select at least one show to stage.');return
         guard()
         art={k:v for k,v in previous['art'].items() if k in selected}
-        # Parent-only optional existing local TMDb credential. No credential copied to Ria.
-        if d.yesno(title,'Try to fetch matching show posters with the existing local TMDb key? If unavailable, use title tiles. No account or playback permissions are copied.'):
+        hero={k:v for k,v in previous.get('hero',{}).items() if k in selected}
+        status='Artwork lookup skipped'
+        # Public TMDb art paths only; no policy, history or credentials imported.
+        if d.yesno(title,'Find posters and wide hero images using existing public metadata and the local parent TMDb key? No viewing activity or playback permissions are copied.'):
             p=xbmcgui.DialogProgress();p.create(title,'Finding show artwork...')
             try:
                 monitor=xbmc.Monitor()
-                art=artwork.collect(master,selected,art,guard,lambda:p.iscanceled() or monitor.abortRequested(),lambda i,n:p.update(int(i*100/max(1,n)),'Finding show artwork...'))
+                try:ross_root=ross_art_root(master)
+                except Exception:ross_root=None
+                art,hero,status=artwork.collect(master,selected,art,guard,lambda:p.iscanceled() or monitor.abortRequested(),lambda i,n:p.update(int(i*100/max(1,n)),'Finding show artwork...'),ross_root,hero)
                 if p.iscanceled() or monitor.abortRequested():return
             finally:p.close()
-        data=cat.selected(selected,art)
+        data=cat.selected(selected,art,hero)
+        artwork_report=f'{status}. Posters: {len(art)}/{len(selected)}. Hero images: {len(hero)}/{len(selected)}. Missing posters use readable title cards.'
         guard()
         if c==3:
-            if d.yesno(title,'Update only Ria show visibility and poster metadata? No playback permissions are granted.'):
-                layout.update_policy(root,current,data,guard);d.ok(title,'Ria selection saved. Restart Kodi to refresh Home widgets.')
+            if d.yesno(title,'Update only Ria show visibility and artwork metadata? No playback permissions are granted.'):
+                layout.update_policy(root,current,data,guard);d.ok(title,'Ria selection saved. Restart Kodi to refresh Home widgets. '+artwork_report)
             return
         old,new=layout.plan(root,data,layout.stamp())
         if not d.yesno(title,f'Stage {len(selected)} shows in Ria only? Replace saved Home widgets and hub shortcuts, retaining a private rollback checkpoint. Power menu, profile PINs, Ross and adult files unchanged. No playback. Keep supervised.'):return
         if layout.apply(root,old,new,guard):
-            d.ok(title,'Ria Home staged. Enable PETFLIX Ria in Ria only, fully quit and reopen Kodi, then inspect Home and verify switching. Playback remains disabled.')
+            d.ok(title,'Ria Home staged. Enable PETFLIX Ria in Ria only, fully quit and reopen Kodi, then inspect Home and verify switching. Playback remains disabled. '+artwork_report)
         else:d.ok(title,'No changes required.')
     except ValueError as e:d.ok(title,str(e) if type(e) is ValueError else 'Local setup data unavailable.')
     except Exception:d.ok(title,'Setup could not be verified. No additional actions requested; checkpoint retained if created.')

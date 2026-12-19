@@ -20,11 +20,11 @@ jobs:
           cd release-candidates/ria-family-preview
           python test_candidate.py
           python build.py
-          cmp build/plugin.video.tvstreaming.ria-0.1.0.zip installers/plugin.video.tvstreaming.ria-0.1.0.zip
+          cmp build/plugin.video.tvstreaming.ria-0.1.1.zip installers/plugin.video.tvstreaming.ria-0.1.1.zip
           cd installers
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: petflix-ria-preview-0.1.0
+          name: petflix-ria-preview-0.1.1
           path: release-candidates/ria-family-preview/installers/*.zip
           if-no-files-found: error

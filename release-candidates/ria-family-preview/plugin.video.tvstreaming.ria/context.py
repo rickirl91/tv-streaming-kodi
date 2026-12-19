@@ -48,3 +48,10 @@ def ria():
     if root.resolve()!=path('special://profile/').resolve() or (root/'Database').resolve()!=path('special://database/').resolve():
         raise ValueError('Separate Ria profile required.')
     return root.resolve()
+
+def ross_art_root(master):
+    """Parent-only validated Ross folder for the public metadata cache, no writes."""
+    idle('Cricky')
+    rows=rpc('Profiles.GetProfiles',{'properties':['lockmode']}).get('profiles')
+    modes={r['label']:r.get('lockmode') for r in rows}
+    return child_gate.audit(child_gate.read_registry(master),master,modes)['Ross']['folder']

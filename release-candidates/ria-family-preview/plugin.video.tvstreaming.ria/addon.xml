@@ -1,4 +1,4 @@
-<addon id="plugin.video.tvstreaming.ria" name="PETFLIX Ria" version="0.1.0" provider-name="TV Streaming">
+<addon id="plugin.video.tvstreaming.ria" name="PETFLIX Ria" version="0.1.1" provider-name="TV Streaming">
   <requires><import addon="xbmc.python" version="3.0.0" /></requires>
   <extension point="xbmc.python.pluginsource" library="directory.py"><provides>video</provides></extension>
   <extension point="xbmc.python.script" library="parent.py" />

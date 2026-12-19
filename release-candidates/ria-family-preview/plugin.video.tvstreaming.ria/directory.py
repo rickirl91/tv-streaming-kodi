@@ -1,5 +1,6 @@
 """No playback, fallback, external navigation, autoplay or provider credentials."""
 import sys
+from pathlib import Path
 from urllib.parse import parse_qs,urlencode
 import catalogue as cat
 import layout
@@ -36,15 +37,17 @@ def run(handle,query):
             if ria()!=root:raise ValueError('Profile changed.')
             xbmcgui.Dialog().textviewer(name,f'{name} ({year})\n\n{desc}\n\nPlayback is not enabled yet. Ask Mum or Dad.')
         else:
-            xbmcplugin.setContent(handle,'files')
+            xbmcplugin.setContent(handle,'videos')
             for slug in cat.shown(data,key):
-                name,_,desc,_=cat.title(data,slug)
+                name,year,desc,_=cat.title(data,slug)
                 li=xbmcgui.ListItem(label=name,offscreen=True)
-                li.setInfo('video',{'title':name,'plot':desc})
+                li.setInfo('video',{'title':name,'plot':desc,'year':year})
                 li.setProperty('IsPlayable','false')
-                art=cat.poster(data,slug)
-                if art:li.setArt({'poster':art,'thumb':art,'icon':art})
-                else:li.setArt({'icon':'DefaultTVShows.png'})
+                poster=cat.poster(data,slug) or str(Path(__file__).parent/'resources'/'media'/(slug+'.png'))
+                art={'poster':poster,'thumb':poster,'icon':poster}
+                hero=cat.backdrop(data,slug)
+                if hero:art['fanart']=hero;art['landscape']=hero
+                li.setArt(art)
                 if ria()!=root:raise ValueError('Profile changed.')
                 xbmcplugin.addDirectoryItem(handle,layout.URL+'?'+urlencode({'title':slug}),li,isFolder=True)
         ok=True

@@ -102,7 +102,44 @@ class Test(unittest.TestCase):
             for forbidden in ('setResolvedUrl','Player().play','PlayMedia(','plugin://plugin.video.youtube','plugin://plugin.video.tmdbmovies'):
                 self.assertNotIn(forbidden,s)
     def test_missing_art_credential_safely_falls_back(self):
-        self.assertEqual(a.collect(self.root,('peppa-pig',),{},self.guard,lambda:False,lambda *args:None),{})
+        self.assertEqual(a.collect(self.root,('peppa-pig',),{},self.guard,lambda:False,lambda *args:None),({},{},'Local TMDb key unavailable'))
+    def test_artwork_migration_and_backdrop(self):
+        old={'version':1,'profile':'Ria','visible':['peppa-pig'],'art':{'peppa-pig':'/poster.jpg'}}
+        self.assertEqual(c.decode(c.encode(old)),old)
+        self.assertEqual(c.backdrop(old,'peppa-pig'),'')
+        new=c.selected(['peppa-pig'],old['art'],{'peppa-pig':'/wide.jpg'})
+        self.assertEqual(c.backdrop(new,'peppa-pig'),'https://image.tmdb.org/t/p/w780/wide.jpg')
+        for bad in ({'bluey':'/wide.jpg'},{'peppa-pig':'https://example.com/wide.jpg'}):
+            with self.assertRaises(ValueError):c.selected(['peppa-pig'],{},bad)
+        result={'id':1,'name':'Peppa Pig','first_air_date':'2004-01-01','adult':False,'poster_path':'/poster.jpg','backdrop_path':'/wide.jpg'}
+        self.assertEqual(c.match_images('peppa-pig',{'page':1,'total_pages':1,'results':[result]}),{'poster':'/poster.jpg','hero':'/wide.jpg'})
+    def test_exact_cache_identity_only(self):
+        item={'kind':'tv','key':'tv:1','title':'Peppa Pig','date':'2004-01-01','poster':'/p.jpg','backdrop':'/b.jpg','token':'never copied'}
+        raw=lambda items:json.dumps({'profile':'ross','version':4,'items':items,'approved':['tv:1']}).encode()
+        self.assertEqual(a.cached_images(raw([item]),['peppa-pig','bluey']),{'peppa-pig':{'poster':'/p.jpg','hero':'/b.jpg'}})
+        for items in ([dict(item,date='2024-01-01')],[dict(item,kind='movie')],[item,dict(item,key='tv:2')]):
+            self.assertEqual(a.cached_images(raw(items),['peppa-pig']),{})
+    def test_collect_cache_and_preserve_existing(self):
+        with patch.object(a,'cache',return_value={'peppa-pig':{'poster':'/p.jpg','hero':'/b.jpg'}}):
+            actual=a.collect(self.root,['peppa-pig'],{'peppa-pig':'/old.jpg'},self.guard,lambda:False,lambda *args:None, self.root)
+        self.assertEqual(actual,({'peppa-pig':'/old.jpg'},{'peppa-pig':'/b.jpg'},'Local TMDb key unavailable'))
+    def test_fallback_cards_packaged(self):
+        root=Path(__file__).parent/'plugin.video.tvstreaming.ria'/'resources'/'media'
+        self.assertEqual({p.stem for p in root.glob('*.png')},set(c.SHOWS))
+        for p in root.glob('*.png'):self.assertTrue(p.read_bytes().startswith(b'\x89PNG\r\n\x1a\n'))
+    def test_runtime_hero_and_poster(self):
+        import types
+        data=c.selected(['peppa-pig'],{'peppa-pig':'/p.jpg'},{'peppa-pig':'/b.jpg'})
+        old,new=l.plan(self.root,data,l.stamp());l.apply(self.root,old,new,self.guard)
+        ctx=types.SimpleNamespace(ria=lambda:self.root,parent=Mock(),rpc=lambda *args:{'label':'Ria'})
+        gui=Mock();plugin=Mock()
+        with patch.dict(sys.modules,{'context':ctx,'xbmcgui':gui,'xbmcplugin':plugin}):
+            d.run(1,'?group=adventures&view=home')
+            artwork=gui.ListItem.return_value.setArt.call_args.args[0]
+            self.assertTrue(artwork['poster'].endswith('/p.jpg'))
+            self.assertTrue(artwork['fanart'].endswith('/b.jpg'))
+            self.assertEqual(artwork['landscape'],artwork['fanart'])
+            self.assertFalse(plugin.setResolvedUrl.called)
     def test_rollback_after_write_failure(self):
         old,new=l.plan(self.root,self.data,l.stamp());orig=l.atomic
         failures=[]
