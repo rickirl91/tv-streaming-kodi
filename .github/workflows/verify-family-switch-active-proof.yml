@@ -1,0 +1,19 @@
+name: Verify PETFLIX active child rebuild proof
+on:
+  push:
+    branches: [ross-media-cloud-candidate]
+    paths:
+      - 'release-candidates/family-switch-active-proof/**'
+      - '.github/workflows/verify-family-switch-active-proof.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python release-candidates/family-switch-active-proof/test_active_rebuild.py
