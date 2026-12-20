@@ -9,6 +9,8 @@ import catalogue as cat
 import ross_media_cloud as m
 import ross_media_sync as sync
 import ross_media_source_proof as sourceproof
+import ross_episode_browser as episodes
+import core
 NOW=1800000000
 
 def item(kind='movie',ident=123):
@@ -124,18 +126,76 @@ class Candidate(unittest.TestCase):
         options=dict(source='/test/example.mp4',guard=lambda:None,current=lambda:True,context=lambda:True,stamp=lambda:(1,1),initial_stamp=(1,1),player=Player(),events=SimpleQueue(),monitor=None,playlist_size=lambda:0,launch=lambda:self.fail('Unexpected launch'))
         for source in ('https://example.invalid/video.mp4','plugin://other/video','smb://user:password@host/share/video.mp4','/test/example.mp4'):
             with self.assertRaises(sourceproof.ProofError):sourceproof.run_session(**dict(options,source=source))
+    def test_episode_browser_cache_and_selection(self):
+        import time
+        now=int(time.time())
+        tv=item('tv',456);tv['ratings']=['GB:U'];tv.pop('checked_at')
+        # GB:U is a TV rating in the actual validator.
+        snap=cat.seed(None,['IE'],now=now)
+        snap['items']=[tv];snap['checked']={tv['key']:now}
+        cat.validate_snapshot(snap)
+        show={'id':456,'adult':False,'name':tv['title'],'first_air_date':tv['date']}
+        details={'season_number':1,'episodes':[
+            {'show_id':456,'season_number':1,'episode_number':2,'id':901,'name':'Second','air_date':'2010-03-05'},
+            {'show_id':456,'season_number':1,'episode_number':1,'id':900,'name':'First','air_date':'2010-03-04'},
+            {'show_id':456,'season_number':1,'episode_number':3,'id':902,'name':'Future','air_date':'2099-01-01'}]}
+        cache=episodes.normalize(tv,show,1,details,now)
+        self.assertEqual([x['id'] for x in cache['seasons'][0]['episodes']],[900,901])
+        self.assertNotIn('url',str(cache).lower())
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td).resolve();core.tx.write(core.path(root,core.SNAP),core.dump(snap))
+            episodes.save(root,cache,lambda:None,tv)
+            selected=episodes.selection(root,'tv:456',1,1,900,lambda:None,now)
+            self.assertEqual((selected['key'],selected['season'],selected['episode'],selected['episode_id']),('tv:456',1,1,900))
+            for args in [(1,1,901),(2,1,900),(1,3,902),(True,1,900)]:
+                with self.assertRaises(ValueError):episodes.selection(root,'tv:456',*args,lambda:None,now)
+            # Execute the actual directory renderer and confirm that the only
+            # returned destinations are exact local, nonplayable episode routes.
+            from unittest.mock import Mock
+            gui=Mock();plugin=Mock()
+            self.assertTrue(episodes.render(7,'?episodes=tv%3A456&season=1',root,lambda:None,gui,plugin))
+            calls=plugin.addDirectoryItem.call_args_list
+            self.assertEqual(len(calls),2)
+            for call,episode_id in zip(calls,(900,901)):
+                self.assertEqual(episodes.route(call.args[1].split('?',1)[1])[-1],episode_id)
+                self.assertFalse(call.kwargs['isFolder'])
+                self.assertTrue(call.args[1].startswith(core.URL))
+            gui.ListItem.return_value.setProperty.assert_called_with('IsPlayable','false')
+            self.assertIsNone(episodes.read(root,now+episodes.TTL))
+            # Revocation must hide even a previously prepared exact episode.
+            snap['blocked']=['tv:456'];core.tx.write(core.path(root,core.SNAP),core.dump(snap))
+            with self.assertRaises(ValueError):episodes.selection(root,'tv:456',1,1,900,lambda:None,now)
+    def test_episode_browser_rejects_mismatched_metadata(self):
+        tv=item('tv',456)
+        show={'id':456,'adult':False,'name':tv['title'],'first_air_date':tv['date']}
+        details={'season_number':1,'episodes':[{'show_id':456,'season_number':1,'episode_number':1,'id':900,'name':'First','air_date':'2010-03-04'}]}
+        for patch in [{'show_id':789},{'season_number':2},{'id':False},{'episode_number':True},{'name':'[B]Injected'}]:
+            x=copy.deepcopy(details);x['episodes'][0].update(patch)
+            with self.assertRaises(ValueError):episodes.normalize(tv,show,1,x)
+        for patch in [{'adult':True},{'id':789},{'name':'Other show'}]:
+            with self.assertRaises(ValueError):episodes.normalize(tv,dict(show,**patch),1,details)
+        x=copy.deepcopy(details);x['episodes'].append(x['episodes'][0])
+        with self.assertRaises(ValueError):episodes.normalize(tv,show,1,x)
+    def test_episode_routes_have_no_arbitrary_actions(self):
+        self.assertEqual(episodes.route('?episodes=tv%3A456&season=1&episode=2&id=900'),('tv:456',1,2,900))
+        for q in ['?episodes=movie:1','?episodes=tv:456&season=1&source=https://example.invalid','?episodes=tv:456&season=1&episode=2','?episodes=tv:456&season=01','?episodes=tv:456&episodes=tv:789','?episodes=tv:456&season=1&episode=2&id=900&play=1']:
+            with self.assertRaises(ValueError):episodes.route(q)
     def test_build_exact_recovery(self):
         with tempfile.TemporaryDirectory() as td:
             out=build.build(BASE,Path(td)/build.OUTPUT.name)
             with zipfile.ZipFile(out) as z,zipfile.ZipFile(BASE) as old:
-                for name in ('ross_watchdog.py','playback_pilot.py','catalogue_recovery.py','directory.py','catalogue.py','synopses.py','youtube_miami.py'):
+                for name in ('ross_watchdog.py','playback_pilot.py','catalogue_recovery.py','catalogue.py','synopses.py','youtube_miami.py'):
                     self.assertEqual(z.read(build.PREFIX+name),old.read(build.PREFIX+name))
                 self.assertIn(b'Compare cloud catalogue (read-only)',z.read(build.PREFIX+'default.py'))
                 self.assertIn(b'Supervised local media source proof',z.read(build.PREFIX+'default.py'))
                 self.assertIn(b'Import full cloud catalogue (parent review)',z.read(build.PREFIX+'default.py'))
                 self.assertIn(build.PREFIX+'ross_media_adopt.py',z.namelist())
+                self.assertIn(build.PREFIX+'ross_episode_browser.py',z.namelist())
+                self.assertIn(b'Prepare Ross TV episodes',z.read(build.PREFIX+'default.py'))
+                self.assertIn(b'episodes.render',z.read(build.PREFIX+'directory.py'))
+                self.assertIn(b'episodes.matches',z.read(build.PREFIX+'wall.py'))
                 self.assertEqual(z.read(build.PREFIX+'resources/media/source-test.mp4'),(build.HERE/'fixture'/'source-test.mp4').read_bytes())
-                self.assertIn(b'0.5.45~rc1',z.read(build.PREFIX+'addon.xml'))
+                self.assertIn(b'0.5.46~rc1',z.read(build.PREFIX+'addon.xml'))
     def test_catalogue_schema_and_headers(self):
         b=body([item(),item('tv',456)]);s=m.validate_catalogue(b,NOW,headers(b));self.assertEqual(len(cat.visible(s,now=NOW)),2)
         self.assertEqual(s['items'][0]['title'],item()['title']);self.assertNotIn('checked_at',s['items'][0]);h=headers(b);h['ETag']='"wrong"'
