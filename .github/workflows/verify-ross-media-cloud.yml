@@ -33,6 +33,7 @@ jobs:
           node-version: '22'
       - run: python release-candidates/ross-media-cloud/proof/test_live_shadow.py
       - run: python release-candidates/ross-media-cloud/proof/test_full_adoption_rehearsal.py
+      - run: python release-candidates/ross-media-cloud/proof/test_supervised_media_provider.py
       - run: python release-candidates/ross-media-cloud/build.py
       - uses: actions/upload-artifact@v4
         with:
