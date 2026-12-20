@@ -162,3 +162,25 @@ Build on the verified 0.5.41 recovery ZIP, preserving the previous parent tools,
 The importer checks the existing recovery catalogue and synopsis cache, disallows conflicting local policy or interrupted transactions, runs the full-coverage planner with the exact installed validator, and displays only counts. Nothing is written during preview. Incomplete/stale cloud assessments, missing local identities, older assessment timestamps, unreconciled parent decisions, identity mismatches or decreased synopsis coverage all hold the import. After explicit parental confirmation it obtains a second current manifest and requires the same evidence version/revision, replacement digest and report, with unchanged local catalogue and synopsis hashes. It preserves local parental decisions, favourites, regional scope, page and unassessed pending keys. No unrelated settings or credentials change. Only the Ross snapshot is written using the original recovery transaction, verified private checkpoint, in-flight journal and read-back; the existing rollback/recovery tool remains available. A no-op import creates no new checkpoint. Cancellation, low memory, profile/context changes and expired manifest are checked before and during the transaction.
 
 Run `python3 release-candidates/ross-media-cloud/test_adopt.py` from the repository root. Tests use the exact recovery implementation, synthetic Worker manifest and disposable local profiles, including checkpoint restore, interrupted-write recovery, changed cloud evidence, local races, revocation, expired evidence, parent decision conflict and no-op behavior. Actual Xbox and live Worker acceptance remain pending; this is not automated background sync, general child playback, or authorization to change production flags. Do not install over a newer live version or enable the preview route until deployment and full catalogue completeness have been separately verified.
+
+
+## Supervised provider proof checkpoint (20 December 2026)
+
+The iMac proof at abb39d2dcfae17e483baf9af55e4da0d3cc3ec77 returned
+`PROVIDER_SETTING_EMPTY`: one reviewed source, one master settings file, two
+candidate setting references, one matching empty value, no usable HTTPS
+manifest. No provider request was attempted. GitHub verification workflow
+50601145052 completed successfully. This confirms only that the inspected
+backup does not supply the reviewed manifest; it does not identify the live
+adult provider or contradict successful supervised adult playback. Do not
+repeat the manifest search, guess an endpoint, or treat an opaque URL as
+independently verified. Keep child playback grants disabled and leave all
+existing parental locks, watchdogs and recovery behavior unchanged.
+
+The independent cloud catalogue work can continue without resolving streaming.
+Run the already implemented `proof/full_adoption_rehearsal.py` against the
+dedicated D1 configuration and a disposable copy of the private Ross backup.
+The script stops on incomplete assessment coverage and does not change deployed
+flags or live Kodi. On full coverage it checks the exact pinned Worker contract,
+current recovery validator, two current snapshots and rollback of only the
+temporary catalogue. Deployment and actual Xbox acceptance remain separate.
