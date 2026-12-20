@@ -10,6 +10,7 @@ import ross_media_cloud as m
 import ross_media_sync as sync
 import ross_media_source_proof as sourceproof
 import ross_episode_browser as episodes
+import ross_local_media as local
 import core
 NOW=1800000000
 
@@ -184,18 +185,21 @@ class Candidate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             out=build.build(BASE,Path(td)/build.OUTPUT.name)
             with zipfile.ZipFile(out) as z,zipfile.ZipFile(BASE) as old:
-                for name in ('ross_watchdog.py','playback_pilot.py','catalogue_recovery.py','catalogue.py','synopses.py','youtube_miami.py'):
+                for name in ('lease_guard.py','playback_pilot.py','catalogue_recovery.py','catalogue.py','synopses.py','youtube_miami.py'):
                     self.assertEqual(z.read(build.PREFIX+name),old.read(build.PREFIX+name))
                 self.assertIn(b'Compare cloud catalogue (read-only)',z.read(build.PREFIX+'default.py'))
                 self.assertIn(b'Supervised local media source proof',z.read(build.PREFIX+'default.py'))
                 self.assertIn(b'Import full cloud catalogue (parent review)',z.read(build.PREFIX+'default.py'))
                 self.assertIn(build.PREFIX+'ross_media_adopt.py',z.namelist())
                 self.assertIn(build.PREFIX+'ross_episode_browser.py',z.namelist())
+                self.assertIn(build.PREFIX+'ross_local_media.py',z.namelist())
+                self.assertIn(b'local.playing_allowed',z.read(build.PREFIX+'ross_watchdog.py'))
+                self.assertIn(b'pilot.match',z.read(build.PREFIX+'ross_watchdog.py'))
                 self.assertIn(b'Prepare Ross TV episodes',z.read(build.PREFIX+'default.py'))
                 self.assertIn(b'episodes.render',z.read(build.PREFIX+'directory.py'))
                 self.assertIn(b'episodes.matches',z.read(build.PREFIX+'wall.py'))
                 self.assertEqual(z.read(build.PREFIX+'resources/media/source-test.mp4'),(build.HERE/'fixture'/'source-test.mp4').read_bytes())
-                self.assertIn(b'0.5.46~rc1',z.read(build.PREFIX+'addon.xml'))
+                self.assertIn(b'0.5.47~rc1',z.read(build.PREFIX+'addon.xml'))
     def test_catalogue_schema_and_headers(self):
         b=body([item(),item('tv',456)]);s=m.validate_catalogue(b,NOW,headers(b));self.assertEqual(len(cat.visible(s,now=NOW)),2)
         self.assertEqual(s['items'][0]['title'],item()['title']);self.assertNotIn('checked_at',s['items'][0]);h=headers(b);h['ETag']='"wrong"'
@@ -230,5 +234,145 @@ class Candidate(unittest.TestCase):
             t[0]=0;lease=m.MovieLease(item(),clock);p=lease.begin();self.assertFalse(lease.accept(grant(p['nonce'],**patch)));self.assertFalse(lease.valid())
         t[0]=0;lease=m.MovieLease(item(),clock);p=lease.begin();self.assertTrue(lease.accept(grant(p['nonce'])));t[0]=14;p=lease.begin();t[0]=15;self.assertFalse(lease.accept(grant(p['nonce'],2)));self.assertFalse(lease.valid())
         with self.assertRaises(m.CloudError):m.MovieLease(item('tv',456))
+
+class LocalMedia(unittest.TestCase):
+    def setUp(self):
+        import time
+        self.now=int(time.time())
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.master=Path(self.tmp.name).resolve()
+        self.root=self.master/'profiles'/'Ross';self.root.mkdir(parents=True)
+        (self.root/'Database').mkdir()
+        self.movie=item();self.movie.pop('checked_at')
+        self.tv=item('tv',456);self.tv.pop('checked_at')
+        self.snap=cat.seed(None,['IE'],now=self.now)
+        self.snap['items']=[self.movie,self.tv]
+        self.snap['checked']={x['key']:self.now for x in self.snap['items']}
+        self.write_snapshot()
+        details={'season_number':1,'episodes':[{'show_id':456,'season_number':1,'episode_number':1,'id':900,'name':'First','air_date':'2010-03-04'},{'show_id':456,'season_number':1,'episode_number':2,'id':901,'name':'Second','air_date':'2010-03-05'}]}
+        show={'id':456,'adult':False,'name':self.tv['title'],'first_air_date':self.tv['date']}
+        self.cache=episodes.normalize(self.tv,show,1,details,self.now)
+        episodes.save(self.root,self.cache,lambda:None,self.tv)
+        self.movie_sel=('movie:123',None,None,None);self.ep_sel=('tv:456',1,1,900)
+        self.movie_path=self.master/'movie-fixture.mp4';self.ep_path=self.master/'episode-fixture.mp4'
+        for path in (self.movie_path,self.ep_path):path.write_bytes((build.HERE/'fixture'/'source-test.mp4').read_bytes())
+        class VFS:
+            @staticmethod
+            def exists(source):return Path(source).is_file()
+            @staticmethod
+            def Stat(source):
+                info=Path(source).stat()
+                return type('Stat',(),{'st_size':lambda self:info.st_size,'st_mtime':lambda self:info.st_mtime})()
+        self.vfs=VFS();self.guard=lambda:None
+        self.movie_row=self.binding(self.movie_sel,self.movie_path)
+        self.ep_row=self.binding(self.ep_sel,self.ep_path)
+        self.data={'version':1,'profile':'ross','bindings':[self.movie_row,self.ep_row]}
+    def write_snapshot(self):
+        core.tx.write(core.path(self.root,core.SNAP),core.dump(self.snap))
+    def binding(self,selection,path):
+        return {'identity':local.current_identity(self.root,selection,self.guard,self.now),'source':str(path),'stamp':list(sourceproof.source_stamp(self.vfs,str(path)))}
+    def install(self):
+        local.save(self.master,self.root,local.read(self.master),self.data,self.vfs,self.guard)
+    def allowed(self,sel):
+        return local.permitted(self.root,self.master,sel,self.vfs,self.guard,self.now)
+    def check_playing(self,path):
+        return local.playing_allowed(self.root,self.master,str(path),self.vfs,self.guard,self.now)
+    def test_exact_native_source_and_episode_permission(self):
+        self.assertIsNone(self.allowed(self.movie_sel))
+        self.install()
+        self.assertEqual(self.allowed(self.movie_sel),self.movie_row)
+        self.assertEqual(self.allowed(self.ep_sel),self.ep_row)
+        self.assertTrue(self.check_playing(self.movie_path))
+        self.assertTrue(self.check_playing(self.ep_path))
+        self.assertIsNone(self.allowed(('tv:456',1,2,901)))
+        self.assertIsNone(self.allowed(('tv:456',1,1,901)))
+        self.assertFalse(self.check_playing('/not-approved.mp4'))
+        self.assertFalse(self.check_playing('https://example.invalid/video.mp4'))
+        self.assertTrue(local.eligible_movie(local.display_rows(self.master),self.movie))
+    def test_episode_metadata_and_rating_revocation(self):
+        self.install()
+        self.snap['blocked']=['tv:456'];self.write_snapshot()
+        self.assertIsNone(self.allowed(self.ep_sel));self.assertFalse(self.check_playing(self.ep_path))
+        self.assertEqual(self.allowed(self.movie_sel),self.movie_row)
+        self.snap['blocked']=[];self.write_snapshot()
+        cache=copy.deepcopy(self.cache);cache['seasons'][0]['episodes'][0]['title']='Changed'
+        core.tx.write(core.path(self.root,episodes.REL),core.dump(cache))
+        self.assertIsNone(self.allowed(self.ep_sel));self.assertFalse(self.check_playing(self.ep_path))
+        self.assertIsNone(local.permitted(self.root,self.master,self.movie_sel,self.vfs,self.guard,self.now+cat.TTL+1))
+    def test_revoke_binding_and_changed_file(self):
+        self.install()
+        self.movie_path.write_bytes(b'changed source')
+        self.assertIsNone(self.allowed(self.movie_sel));self.assertFalse(self.check_playing(self.movie_path))
+        local.save(self.master,self.root,local.read(self.master),dict(self.data,bindings=[]),self.vfs,self.guard)
+        self.assertIsNone(self.allowed(self.ep_sel));self.assertFalse(self.check_playing(self.ep_path))
+    def test_binding_validation_and_context(self):
+        self.install()
+        for source in ('https://example.invalid/file.mp4','smb://host/share/x.mp4','plugin://other/video','/a/../b.mp4','/a/playlist.m3u','/path/video.mp4|Cookie=x'):
+            bad=copy.deepcopy(self.data);bad['bindings'][0]['source']=source
+            with self.subTest(source=source),self.assertRaises(ValueError):local.validate(bad)
+        for modify in (lambda x:x['bindings'].append(x['bindings'][0]),lambda x:x['bindings'][1].update(source=x['bindings'][0]['source']),lambda x:x['bindings'][1]['identity'].update(episode=True),lambda x:x['bindings'][0].update(stamp=[True,1]),lambda x:x.update(profile='ria')):
+            bad=copy.deepcopy(self.data);modify(bad)
+            with self.assertRaises(ValueError):local.validate(bad)
+        for sel in (self.ep_sel,self.movie_sel):
+            self.assertEqual(local.route(local.url(sel).split('?',1)[1]),sel)
+        for q in ('?local=movie:123&source=/foo.mp4','?local=tv:456','?local=tv:456&season=1&episode=1&id=900&url=abc','?local=movie:123&local=movie:456'):
+            with self.assertRaises(ValueError):local.route(q)
+        self.guard=lambda:(_ for _ in ()).throw(ValueError('Wrong profile'))
+        self.assertIsNone(self.allowed(self.ep_sel));self.assertFalse(self.check_playing(self.ep_path))
+    def test_disguised_playlist_denied(self):
+        self.movie_path.write_text('#EXTM3U\nhttps://example.invalid/a.mp4\n')
+        self.assertFalse(local.container_ok(str(self.movie_path)))
+        self.movie_row['stamp']=list(sourceproof.source_stamp(self.vfs,str(self.movie_path)))
+        with self.assertRaises(ValueError):self.install()
+        # Even a tampered parent registry with a matching file stamp must
+        # not cause a disguised playlist to be resolved by the native route.
+        core.tx.write(core.path(self.master,local.REL),core.dump(self.data))
+        self.assertIsNone(self.allowed(self.movie_sel));self.assertFalse(self.check_playing(self.movie_path))
+    def test_only_bound_episode_is_rendered_playable(self):
+        from unittest.mock import Mock
+        self.install();gui=Mock();plugin=Mock()
+        self.assertTrue(episodes.render(7,'?episodes=tv%3A456&season=1',self.root,self.guard,gui,plugin,local.display_rows(self.master),local.url))
+        calls=plugin.addDirectoryItem.call_args_list
+        self.assertEqual(calls[0].args[1],local.url(self.ep_sel))
+        self.assertNotIn('?local=',calls[1].args[1])
+        self.assertEqual([x.args for x in gui.ListItem.return_value.setProperty.call_args_list],[('IsPlayable','true'),('IsPlayable','false')])
+    def test_actual_packaged_native_dispatch_and_watchdog(self):
+        import ast
+        from unittest.mock import Mock,patch
+        from lease_guard import PlaybackWatchdog
+        from types import SimpleNamespace
+        self.install()
+        output=build.build(BASE,self.master/'candidate.zip')
+        def extract(name,functions,globals_):
+            with zipfile.ZipFile(output) as z:tree=ast.parse(z.read(build.PREFIX+name))
+            tree.body=[node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name in functions]
+            exec(compile(tree,name,'exec'),globals_);return globals_
+        gui=Mock();plugin=Mock();profile=['ross'];playing=[''];stops=[]
+        self.vfs.translatePath=lambda key:{'special://profile/':str(self.root),'special://database/':str(self.root/'Database')}[key]
+        player=SimpleNamespace(isPlaying=lambda:bool(playing[0]),isPlayingVideo=lambda:bool(playing[0]),getPlayingFile=lambda:playing[0],consume_start=lambda:False,stop=lambda:stops.append(playing[0]))
+        xbmc=SimpleNamespace(PLAYLIST_VIDEO=1,PLAYLIST_MUSIC=0,PlayList=lambda _:SimpleNamespace(size=lambda:1))
+        def context():
+            if profile[0]!='ross':raise ValueError('Wrong profile')
+            return self.root
+        env=dict(ross_context=context,roots=lambda:(self.master.parent,self.master),xbmcgui=gui,xbmcplugin=plugin,xbmcvfs=self.vfs)
+        dispatch=extract('directory.py',{'main'},env)['main']
+        dispatch(7,local.url(self.ep_sel).split('/',3)[-1])
+        self.assertTrue(plugin.setResolvedUrl.call_args.args[1])
+        self.assertEqual(gui.ListItem.call_args.kwargs['path'],str(self.ep_path))
+        profile[0]='cricky';dispatch(7,local.url(self.ep_sel).split('/',3)[-1])
+        self.assertFalse(plugin.setResolvedUrl.call_args.args[1])
+        profile[0]='ross'
+        import playback_pilot as pilot, stability
+        env.update(Path=Path,active=lambda:profile[0],core=core,pilot=pilot,stability=stability,xbmc=xbmc)
+        svc=extract('ross_watchdog.py',{'approved_local_file','active_status'},env)['active_status']
+        watchdog=PlaybackWatchdog(player.stop,lambda _req,reply:reply(503,{}))
+        with patch.object(core,'registry',return_value=({'ross':self.root},b'fixture')):
+            playing[0]=str(self.ep_path);svc(player,watchdog);self.assertEqual(stops,[])
+            # Not a real grant: removing the local binding causes the actual legacy watchdog to stop.
+            local.save(self.master,self.root,local.read(self.master),dict(self.data,bindings=[self.movie_row]),self.vfs,self.guard)
+            svc(player,watchdog);self.assertEqual(stops,[str(self.ep_path)])
+            playing[0]=str(self.movie_path);svc(player,watchdog);self.assertEqual(len(stops),1)
+            playing[0]='https://example.invalid/video.mp4';svc(player,watchdog);self.assertEqual(len(stops),2)
+            profile[0]='cricky';svc(player,watchdog);self.assertEqual(len(stops),2)
 
 if __name__=='__main__':unittest.main(verbosity=2)

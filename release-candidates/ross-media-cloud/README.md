@@ -1,4 +1,4 @@
-# Ross cloud shadow / parent-reviewed catalogue import — 0.5.45~rc1
+# Ross cloud shadow / protected native local playback — 0.5.47~rc1
 
 This candidate starts from the exact published 0.5.41~rc1 recovery ZIP, digest 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4. It does not activate YouTube, general movie/TV playback, automatic cloud replacement or a new watchdog.
 
@@ -209,3 +209,48 @@ and wall paths change. No adult player changes. Parent confirmed ordinary
 TMDb Movies automatic source selection rather than manual picking; do not
 disable adult autoplay or treat a TMDb request as a verified media source.
 Actual child playback and Xbox episode UI are still unaccepted.
+
+## Protected native local movie and episode playback (0.5.47~rc1, 20 December)
+
+This implements a real native source handoff, not another scraper inspection.
+The optional **Manage verified local media** parent setup action in idle Cricky
+binds up to 64 exact eligible movie/episode identities to parent-verified,
+lawfully available **local files only**. Episode bindings require the existing
+fresh prepared episode cache and individual parental confirmation of the
+actual file and its suitability. No HTTP, scraper, plugin, playlist, network
+credential or external fallback is accepted. The existing separate single
+movie/SMB pilot remains available unchanged.
+
+Ross movie directory/wall choices and the exact episode browser use the
+new local-only selection route, carrying identifiers rather than file paths.
+The route independently rechecks parent binding, current eligible catalogue,
+exact episode metadata, file existence/size/mtime and native video container
+header before resolving the exact file. Unbound titles remain nonplayable.
+The updated service retains the original lease guard and existing local pilot
+predicate; for a separately bound local file it checks current policy,
+binding, file stamp and header during playback. A removed binding, expired
+catalogue/episode cache, changed file or unexpected playlist causes the
+existing watchdog to deny playback. Profile context is rechecked before
+stopping so the new path does not intentionally stop an unrelated adult player.
+The code assumes local files are parent-controlled; size/mtime and container
+header are not cryptographic content identity or semantic moderation, and
+polling is not a pre-display security boundary. Do not bind a filename alone.
+The cache remains one show/season at a time; a changed or expired cache holds
+episode playback until refreshed. New bindings are off by default.
+
+Offline tests execute the actual packaged native route and watchdog functions
+against the original synthetic fixture copied into disposable local files,
+without real Kodi or network playback. Regressions cover wrong identity,
+revocation, stale policy, substituted file, malformed routes, disguised
+playlist and parent context. The packaged ZIP is built deterministically from the
+exact 0.5.41 recovery and is not published by CI. Adult playback routes,
+catalogue recovery, local pilot, lease guard and YouTube code remain
+unchanged. No Cloudflare flags, accounts, credentials or profile locks change.
+
+The family currently uses automatic HTTP-source selection in TMDb Movies.
+The parent recording confirms that configuration, but no independently
+verified and lawfully available streaming source has been established.
+This version does **not** make those streams play in Ross or Ria. Do not
+install it just to retry the existing HTTP-source playback. A suitable
+streaming backend is still required; parent-supplied authorised local media
+is a usable optional fallback only after actual Xbox acceptance.
