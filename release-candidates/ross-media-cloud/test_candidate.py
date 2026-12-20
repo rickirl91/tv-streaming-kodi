@@ -202,7 +202,7 @@ class Candidate(unittest.TestCase):
                 self.assertIn(b'episodes.render',z.read(build.PREFIX+'directory.py'))
                 self.assertIn(b'episodes.matches',z.read(build.PREFIX+'wall.py'))
                 self.assertEqual(z.read(build.PREFIX+'resources/media/source-test.mp4'),(build.HERE/'fixture'/'source-test.mp4').read_bytes())
-                self.assertIn(b'0.5.50~rc1',z.read(build.PREFIX+'addon.xml'))
+                self.assertIn(b'0.5.51~rc1',z.read(build.PREFIX+'addon.xml'))
     def test_catalogue_schema_and_headers(self):
         b=body([item(),item('tv',456)]);s=m.validate_catalogue(b,NOW,headers(b));self.assertEqual(len(cat.visible(s,now=NOW)),2)
         self.assertEqual(s['items'][0]['title'],item()['title']);self.assertNotIn('checked_at',s['items'][0]);h=headers(b);h['ETag']='"wrong"'

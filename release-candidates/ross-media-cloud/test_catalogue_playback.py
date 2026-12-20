@@ -134,6 +134,28 @@ class CataloguePlayback(unittest.TestCase):
             rt.before();rt.worker.join(1)
             self.snap['blocked']=['movie:920'];self.write_snapshot();rt.before()
         self.assertEqual(launch,[]);self.assertIsNone(rt.session)
+    def test_metadata_failure_reports_fixed_reason_without_exception_text(self):
+        self.enable();home,_=self.install();rt,props,launch=self.runtime(home)
+        rt.before();cp.select(self.master,self.root,'?catalogueplay=movie:920',self.guard,rt.window)
+        with patch.object(cp.cred,'load',return_value='a'*32),patch.object(cp,'metadata',side_effect=sm.Hold('IMDB_ID_UNAVAILABLE')):
+            rt.before();rt.worker.join(1);rt.before()
+        self.assertEqual(props[cp.STATUS],'HELD:IMDB_ID_UNAVAILABLE')
+        self.assertEqual(launch,[])
+        self.assertEqual(cp.failure_code(RuntimeError('https://secret.invalid/?token=test'),'PLAYER_ROUTE_FAILED'),'PLAYER_ROUTE_FAILED')
+    def test_player_disabled_reports_distinct_reason(self):
+        self.enable();home,_=self.install();rt,props,launch=self.runtime(home)
+        rt.before();cp.select(self.master,self.root,'?catalogueplay=movie:920',self.guard,rt.window)
+        with patch.object(rt,'addon_ready',side_effect=sm.Hold('PLAYER_UNAVAILABLE')):
+            rt.before()
+        self.assertEqual(props[cp.STATUS],'HELD:PLAYER_UNAVAILABLE')
+        self.assertEqual(launch,[])
+    def test_guard_distinguishes_unverified_source_and_stops(self):
+        self.enable();home,_=self.install();rt,props,launch=self.runtime(home)
+        identity=local.current_identity(self.root,('movie:920',None,None,None),self.guard,self.now)
+        rt.session=sm.Session({'identity':identity},None,lambda:True)
+        self.assertFalse(rt.observe(1,True,'http://example.invalid/test.mp4',False))
+        self.assertEqual(props[cp.STATUS],'STOPPED_BY_GUARD:SOURCE_NOT_ALLOWED')
+        self.assertIsNone(rt.session)
     def test_packaged_ui_and_runtime_are_wired(self):
         with tempfile.TemporaryDirectory() as td:
             output=build.build(output=Path(td)/build.OUTPUT.name)
@@ -146,7 +168,7 @@ class CataloguePlayback(unittest.TestCase):
             self.assertIn(b'playback.url',z.read(p+'wall.py'))
             self.assertIn(b'ross_catalogue_playback.Runtime',z.read(p+'ross_watchdog.py'))
             self.assertIn(b'playback.parent_manage',z.read(p+'default.py'))
-            self.assertIn(b'0.5.50~rc1',z.read(p+'addon.xml'))
+            self.assertIn(b'0.5.51~rc1',z.read(p+'addon.xml'))
 
 del Base
 

@@ -373,3 +373,24 @@ Offline candidate suite: 55/55 passed (43 existing + 12 new tests);
 local proof suite: 29 passed, one live-environment test skipped.
 Xbox playback, resume, Trakt and child navigation acceptance remain untested.
 Do not promote to production until those checks pass.
+
+## 0.5.51~rc1 — wall focus and playback failure reporting
+
+After the first 0.5.50 Xbox test, Kodi and PETFLIX both reported playback
+failure but there was no observed starting notification. The actual failed
+gate remains unknown. This candidate keeps the authorisation, metadata,
+transport and playback checks unchanged and reports fixed redacted stage
+codes in the selection dialog or service notification (eight seconds).
+It also adds a direct RunPlugin context-menu action for eligible streaming
+movies so the widget's normal click path can be compared with the catalogue
+wall and Safe Search. No player settings or provider mechanisms are changed.
+
+The wall now queues selection unconditionally after appending or trimming
+items, waits briefly for the GUI queue, and retries once if needed.
+If catalogue ordering changes, the same eligible title is restored instead
+of restarting at the first page. Tests model the delayed GUI focus reset for
+forward append, forward trim, backward prepend, and policy reordering.
+
+Offline acceptance: 62/62 candidate tests (55 previous plus seven new);
+local proof suite 29 passed and one live-environment test skipped.
+Xbox focus and actual playback remain unaccepted. Manual testing only.

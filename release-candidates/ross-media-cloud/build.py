@@ -6,7 +6,7 @@ ROOT=HERE.parents[1]
 BASE=ROOT/'plugin.video.tvstreaming.curated-0.5.41~rc1.zip'
 SHA='7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4'
 PREFIX='plugin.video.tvstreaming.curated/'
-OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.50~rc1.zip'
+OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.51~rc1.zip'
 
 def build(base=BASE,output=OUTPUT):
     if hashlib.sha256(base.read_bytes()).hexdigest()!=SHA:raise ValueError('Wrong recovery release')
@@ -73,7 +73,9 @@ def build(base=BASE,output=OUTPUT):
     if ross_context()!=root or roots()[1]!=master:raise ValueError('Profile changed')
    playback.select(master,root,query,guard,xbmcgui.Window(10000))
    xbmcgui.Dialog().notification('PETFLIX','Starting playback…')
-  except Exception:xbmcgui.Dialog().ok('Playback unavailable','Ask Mum or Dad for help.')
+  except Exception as exc:
+   reason=playback.failure_code(exc,'SELECTION_FAILED') if 'playback' in locals() else 'SELECTION_FAILED'
+   xbmcgui.Dialog().ok('Playback unavailable','Ask Mum or Dad for help. ['+reason+']')
   xbmcplugin.endOfDirectory(handle,succeeded=True,cacheToDisc=False);return
  if query.startswith('?supervised='):
   try:
@@ -140,10 +142,31 @@ def build(base=BASE,output=OUTPUT):
    bound=local.eligible_movie(local_rows,item)
    if bound:li.setProperty('IsPlayable','true')
    stream=daily and item['kind']=='movie' and not (playable or bound)
+   if stream:li.addContextMenuItems([('Play approved title','RunPlugin('+playback.url((item['key'],None,None,None))+')')])
    target=pilot.play_url(item['key']) if playable else (local.url((item['key'],None,None,None)) if bound else (playback.url((item['key'],None,None,None)) if stream else (episodes.url(item['key']) if (daily and item['kind']=='tv') or episodes.matches(episode_cache,item) else c.URL+'?row=preview')))
    xbmcplugin.addDirectoryItem(handle,target,li,isFolder=not (playable or bound or stream))""")
     ])
     patch('wall.py',[
+        ("""   if self.grid.getSelectedPosition()!=index:self.grid.selectItem(index)""","""   self.restore_focus(index)"""),
+        (""" def advance(self,pos,direction):""",""" def restore_focus(self,index):
+  # Kodi can report the old position while its GUI queue still contains a
+  # panel mutation. Always queue selection after the mutation, even when
+  # the immediate read happens to equal the desired index.
+  self.grid.selectItem(index)
+  xbmc.sleep(50)
+  if self.grid.getSelectedPosition()!=index:
+   self.grid.selectItem(index)
+ def advance(self,pos,direction):"""),
+        ("""   if keys!=[x['key'] for x in self.items]:self.load(0);return""","""   if keys!=[x['key'] for x in self.items]:
+    # If policy/ordering changes, keep the selected title if still eligible.
+    selected=self.grid.getSelectedPosition()
+    selected_key=self.items[selected]['key'] if 0<=selected<len(self.items) else None
+    index=next((i for i,x in enumerate(items) if x['key']==selected_key),None)
+    if index is None:self.load(0)
+    else:
+     offset=max(0,index-b.PAGE//2)
+     self.load(offset,index-offset);self.restore_focus(index-offset)
+    return"""),
         ("   title_information(x['key'])", """   import ross_supervised_media as supervised
    import ross_catalogue_playback as playback
    daily=playback.enabled(roots()[1])
@@ -226,7 +249,7 @@ def build(base=BASE,output=OUTPUT):
                 supervised.clear()
             active_status(player, watchdog, supervised)''')
     ])
-    path=PREFIX+'addon.xml';root=ET.fromstring(entries[path]);assert root.get('version')=='0.5.41~rc1';root.set('version','0.5.50~rc1');entries[path]=ET.tostring(root,encoding='utf-8',xml_declaration=True)
+    path=PREFIX+'addon.xml';root=ET.fromstring(entries[path]);assert root.get('version')=='0.5.41~rc1';root.set('version','0.5.51~rc1');entries[path]=ET.tostring(root,encoding='utf-8',xml_declaration=True)
     for name in ('ross_media_cloud.py','ross_media_sync.py','ross_media_source_proof.py','ross_media_adopt.py','ross_episode_browser.py','ross_local_media.py','ross_supervised_media.py','ross_catalogue_playback.py'):
         entries[PREFIX+name]=(HERE/'overlay'/name).read_bytes()
     entries[PREFIX+'tmdbmovies_direct_contract.py']=(HERE/'proof'/'tmdbmovies_direct_contract.py').read_bytes()

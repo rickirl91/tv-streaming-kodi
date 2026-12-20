@@ -25,6 +25,24 @@ READY='TVStreaming.Ross.Media.Catalogue.Ready'
 STATUS='TVStreaming.Ross.Media.Catalogue.Status'
 ENABLED=b'{"version":1,"profile":"ross","enabled":true}\n'
 REQUEST_TTL=15
+# Fixed codes only. No raw exception, metadata, credential, source or URL
+# is exposed in a child notification or log.
+REASONS=frozenset(('CATALOGUE_PLAYBACK_HELD','SERVICE_NOT_READY','ENTRY_PARSE_FAILED',
+ 'ENTRY_DISPATCH_SCOPE','ENTRY_DISPATCH_AMBIGUOUS','TEMPLATE_FIELDS_CHANGED',
+ 'TEMPLATE_MOVIE_TYPE_CHANGED','TEMPLATE_EPISODE_TYPE_CHANGED','ENTRY_SOURCE_MISSING',
+ 'PLAYER_DEFINITION_LIMIT','PLAYER_DEFINITION_DEPTH','PLAYER_DEFINITION_UNREVIEWED',
+ 'PLAYER_DEFINITION_MISSING_OR_CONFLICT','METADATA_IDENTITY_CHANGED',
+ 'IMDB_ID_UNAVAILABLE','IMDB_ID_CONFLICT','METADATA_KEY_MISSING','PLAYER_UNAVAILABLE',
+ 'METADATA_BUSY','METADATA_TIMEOUT','METADATA_NETWORK_FAILED','METADATA_RESPONSE_INVALID',
+ 'SELECTION_FAILED','SELECTION_EXPIRED','SELECTION_NOT_ELIGIBLE','PROFILE_CHANGED',
+ 'PLAYER_CHECK_FAILED','PLAYER_ROUTE_FAILED','PLAYER_DISPATCH_FAILED',
+ 'PLAYBACK_BUSY','NO_PLAYBACK_START','PLAYBACK_GUARD_STOPPED','PLAYER_ITEM_UNAVAILABLE',
+ 'SOURCE_NOT_ALLOWED','PLAYBACK_METADATA_MISMATCH','PLAYBACK_CONTEXT_CHANGED',
+ 'PLAYBACK_PLAYLIST_BLOCKED','PLAYBACK_NOT_VIDEO','PLAYBACK_SESSION_CHANGED'))
+def failure_code(exc,fallback):
+    reason=getattr(exc,'code',None) if isinstance(exc,sm.Hold) else None
+    return reason if reason in REASONS and reason!='CATALOGUE_PLAYBACK_HELD' else fallback
+
 
 def need(ok,code='CATALOGUE_PLAYBACK_HELD'):
     if not ok:raise sm.Hold(code)
@@ -182,14 +200,37 @@ class CatalogueRuntime(sm.Runtime):
     """One service-owned selection/session, with metadata fetched off-thread."""
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs);self.pending=None;self.worker=None
-    def status(self,value):
-        if self.window.getProperty(STATUS)==value:return
-        self.window.setProperty(STATUS,value)
-        if value in ('HELD','STOPPED_BY_GUARD','ENDED_OR_NO_START'):
+    def status(self,value,reason=None):
+        failure=value in ('HELD','STOPPED_BY_GUARD','ENDED_OR_NO_START')
+        if failure and reason not in REASONS:
+            reason={'HELD':'CATALOGUE_PLAYBACK_HELD','STOPPED_BY_GUARD':'PLAYBACK_GUARD_STOPPED','ENDED_OR_NO_START':'NO_PLAYBACK_START'}[value]
+        label=value+(':'+reason if failure else '')
+        if self.window.getProperty(STATUS)!=label:self.window.setProperty(STATUS,label)
+        if failure:
             try:
                 import xbmcgui
-                xbmcgui.Dialog().notification('PETFLIX','Playback unavailable. Ask Mum or Dad for help.')
+                xbmcgui.Dialog().notification('PETFLIX','Playback unavailable ['+reason+']',time=8000)
             except Exception:pass
+    def observe(self,starts,playing_video,source,playlist):
+        if not self.session:return None
+        reason='PLAYBACK_SESSION_CHANGED'
+        try:
+            if not self.session.alive():reason='PLAYBACK_CONTEXT_CHANGED'
+            elif not playing_video:reason='PLAYBACK_NOT_VIDEO'
+            elif playlist:reason='PLAYBACK_PLAYLIST_BLOCKED'
+            elif sm.source_digest(source) is None:reason='SOURCE_NOT_ALLOWED'
+            else:
+                reason='PLAYER_ITEM_UNAVAILABLE'
+                item=self.item(source)
+                reason='PLAYBACK_METADATA_MISMATCH'
+                if sm.metadata_ok(item,self.session.record['identity']):
+                    reason='PLAYBACK_SESSION_CHANGED'
+                    if self.session.observe(starts,playing_video,source,playlist,item):
+                        self.status('OBSERVED_METADATA_ONLY' if self.session.source is not None else 'WAITING_FOR_AVSTARTED')
+                        return True
+        except Exception:pass
+        self.session.close();self.session=None;self.status('STOPPED_BY_GUARD',reason)
+        return False
     def addon_ready(self):
         addon=self.rpc('Addons.GetAddonDetails',{'addonid':contract.ADDON,'properties':['version','enabled']}).get('addon',{})
         need(addon.get('addonid')==contract.ADDON and addon.get('enabled') is True and isinstance(addon.get('version'),str) and bool(addon['version']),'PLAYER_UNAVAILABLE')
@@ -212,35 +253,44 @@ class CatalogueRuntime(sm.Runtime):
         if self.pending:
             start,expected,selection,identity,queue=self.pending
             try:
-                need(self.clock()-start<REQUEST_TTL and context==expected and not self.player.isPlaying())
-                try:fields=queue.get_nowait()
+                stage='METADATA_TIMEOUT'
+                need(self.clock()-start<REQUEST_TTL,'METADATA_TIMEOUT')
+                need(context==expected,'PROFILE_CHANGED');need(not self.player.isPlaying(),'PLAYBACK_BUSY')
+                try:fields,reason=queue.get_nowait()
                 except Empty:return
                 self.pending=None
-                need(fields is not None and local.current_identity(root,selection,guard)==identity)
-                self.addon_ready();t=player_template(home,master,'movie' if identity['kind']=='movie' else 'episode')
+                if reason:raise sm.Hold(reason)
+                stage='SELECTION_NOT_ELIGIBLE'
+                need(fields is not None and local.current_identity(root,selection,guard)==identity,'SELECTION_NOT_ELIGIBLE')
+                stage='PLAYER_CHECK_FAILED';self.addon_ready()
+                stage='PLAYER_ROUTE_FAILED';t=player_template(home,master,'movie' if identity['kind']=='movie' else 'episode')
                 route_value=contract.render(t,fields)
                 def current():
                     guard();return local.current_identity(root,selection,guard)==identity
                 guard();need(current() and not self.player.isPlaying() and self.xbmc.PlayList(self.xbmc.PLAYLIST_VIDEO).size()<=1 and self.xbmc.PlayList(self.xbmc.PLAYLIST_MUSIC).size()<=1)
                 self.player.consume_start();self.session=sm.Session({'identity':identity},None,current,self.clock)
-                self.status('STARTING');self.xbmc.executebuiltin('PlayMedia('+route_value+')')
-            except Exception:
+                stage='PLAYER_DISPATCH_FAILED';self.status('STARTING');self.xbmc.executebuiltin('PlayMedia('+route_value+')')
+            except Exception as exc:
                 self.pending=None
                 if self.session:self.session.close();self.session=None
-                self.status('HELD')
+                self.status('HELD',failure_code(exc,stage))
             return
         if not request:return
         try:
             need(self.worker is None or not self.worker.is_alive(),'METADATA_BUSY')
-            issued,query=request.split('|',1);now=int(time.time());need(issued.isdecimal() and len(issued)<=12 and 0<=now-int(issued)<=3 and not self.player.isPlaying())
-            selection=route(query);identity=local.current_identity(root,selection,guard);self.addon_ready()
-            token=cred.load(master,guard);need(token is not None,'METADATA_KEY_MISSING')
+            stage='SELECTION_FAILED'
+            issued,query=request.split('|',1);now=int(time.time())
+            need(issued.isdecimal() and len(issued)<=12 and 0<=now-int(issued)<=3,'SELECTION_EXPIRED')
+            need(not self.player.isPlaying(),'PLAYBACK_BUSY')
+            stage='SELECTION_NOT_ELIGIBLE';selection=route(query);identity=local.current_identity(root,selection,guard)
+            stage='PLAYER_CHECK_FAILED';self.addon_ready()
+            stage='METADATA_KEY_MISSING';token=cred.load(master,guard);need(token is not None,'METADATA_KEY_MISSING')
             queue=SimpleQueue();self.pending=(self.clock(),context,selection,identity,queue)
             def load():
-                try:queue.put(metadata(token,identity))
-                except Exception:queue.put(None)
+                try:queue.put((metadata(token,identity),None))
+                except Exception as exc:queue.put((None,failure_code(exc,'METADATA_NETWORK_FAILED')))
             self.worker=Thread(target=load,daemon=True);self.worker.start();self.status('LOADING')
-        except Exception:self.pending=None;self.status('HELD')
+        except Exception as exc:self.pending=None;self.status('HELD',failure_code(exc,locals().get('stage','SELECTION_FAILED')))
 
 class Runtime:
     """Keep the old supervised diagnostic independent of the daily route."""
