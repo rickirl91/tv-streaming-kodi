@@ -1,6 +1,6 @@
 # Ross cloud shadow / protected native local playback — 0.5.47~rc1
 
-This candidate starts from the exact published 0.5.41~rc1 recovery ZIP, digest 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4. It does not activate YouTube, general movie/TV playback, automatic cloud replacement or a new watchdog.
+This candidate starts from the exact published 0.5.41~rc1 recovery ZIP, digest 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4. It does not activate YouTube, general streaming movie/TV playback or automatic cloud replacement. It adds opt-in local-file playback and extends the existing service source predicate.
 
 ## Reproduce
 
@@ -9,7 +9,7 @@ From the repository, run:
     python3 release-candidates/ross-media-cloud/test_candidate.py
     python3 release-candidates/ross-media-cloud/build.py
 
-Build output is under release-candidates/ross-media-cloud/build/. GitHub Actions verifies and builds only a candidate artifact; it does not publish to the installation page. The only modified original member is the Cricky parent setup menu, plus the add-on version; all other original files are byte-for-byte unchanged.
+Build output is under release-candidates/ross-media-cloud/build/. GitHub Actions verifies and builds only a candidate artifact; it does not publish to the installation page. The explicitly reviewed original members changed by the current build are the Cricky parent setup/title information, add-on version, Ross directory/wall paths and Ross watchdog service source predicate. The original lease guard, local movie pilot, catalogue and recovery implementation and all other original files are byte-for-byte unchanged.
 
 ## Acceptance (after the verified Worker reader is ready)
 
