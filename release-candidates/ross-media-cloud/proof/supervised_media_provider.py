@@ -7,8 +7,8 @@ The provider may return an incorrectly labelled video: successful range
 verification is transport evidence, NOT independently verified media identity.
 Private URLs and settings remain in process memory; output is fixed statuses.
 """
-import argparse, ast, getpass, hashlib, http.client, json, re, ssl, sys, time, zipfile
-from dataclasses import dataclass
+import argparse, ast, hashlib, http.client, json, re, ssl, sys, time, zipfile
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit, urlunsplit
 import xml.etree.ElementTree as ET
 
@@ -162,29 +162,103 @@ def prove(manifest,media,transport,allow_host,guard,clock=time.monotonic):
     return {'direct_candidates':len(candidates),'range_verified':True,
             'exact_request':True,'independent_media_identity':False,'child_playback_authorized':False}
 
-def saved_manifest(backup):
-    """Optional narrow reuse of existing configuration, never printed or copied.
-    Holds unless exactly one reviewed master-profile setting is a manifest URL.
+@dataclass(frozen=True)
+class SavedConfig:
+    status:str
+    manifest:object=field(default=None,repr=False)
+    source_files:int=0
+    master_settings:int=0
+    referenced_keys:int=0
+    matching_settings:int=0
+    empty:int=0
+    base_endpoints:int=0
+    other:int=0
+
+    def report(self):
+        # Never include setting IDs, values, filenames, URLs or host names.
+        return {k:getattr(self,k) for k in ('status','source_files',
+            'master_settings','referenced_keys','matching_settings',
+            'empty','base_endpoints','other')}
+
+def config_path(member):
+    parts=tuple(member.filename.replace(chr(92),'/').split('/'))
+    return parts if parts and all(x not in ('','.','..') for x in parts) and not member.is_dir() else ()
+
+def saved_config(backup):
+    """Review only the exact installed source and unambiguous master settings.
+
+    No source execution, provider probing, path guessing, or settings writes.
+    A base URL is not assumed to be a manifest. Never inspect a child profile.
     """
-    if not backup:return None
+    counts={}
+    def result(status,manifest=None):
+        return SavedConfig(status,manifest,**counts)
+    if not backup:return result('BACKUP_REQUIRED')
     try:
         with zipfile.ZipFile(backup) as z:
-            files=z.infolist()
-            source=[m for m in files if m.filename.replace('\\','/').endswith('/addons/'+ADDON+'/resources/lib/playback/scraper.py') or m.filename=='addons/'+ADDON+'/resources/lib/playback/scraper.py']
-            settings=[m for m in files if m.filename.replace('\\','/').lower().endswith('/userdata/addon_data/'+ADDON+'/settings.xml') or m.filename in ('userdata/addon_data/'+ADDON+'/settings.xml','addon_data/'+ADDON+'/settings.xml')]
-            if len(source)!=1 or len(settings)!=1 or source[0].file_size>1_000_000 or settings[0].file_size>1_000_000:return None
+            source=[];settings=[]
+            suffix=('addon_data',ADDON,'settings.xml')
+            source_suffix=('addons',ADDON,'resources','lib','playback','scraper.py')
+            for m in z.infolist():
+                parts=config_path(m)
+                if tuple(parts[-6:])==source_suffix:source.append(m)
+                if tuple(parts[-3:])!=suffix:continue
+                prefix=tuple(x.lower() for x in parts[:-3])
+                if 'profiles' in prefix or 'profile' in prefix:continue
+                if not prefix or prefix[-1] in ('userdata','masterprofile'):
+                    settings.append(m)
+            counts.update(source_files=len(source),master_settings=len(settings))
+            if len(source)!=1:return result('INSTALLED_SOURCE_MISSING_OR_AMBIGUOUS')
+            if source[0].file_size>1_000_000:return result('SOURCE_SIZE_LIMIT')
             raw=z.read(source[0])
-            if not hashlib.sha256(raw).hexdigest().startswith(SCRAPER_SHA):return None
-            keys={n.value for n in ast.walk(ast.parse(raw)) if isinstance(n,ast.Constant) and type(n.value) is str and re.fullmatch(r'[A-Za-z0-9_.-]{1,100}',n.value) and 'aio' in n.value.lower() and any(x in n.value.lower() for x in ('url','manifest','endpoint'))}
-            root=ET.fromstring(z.read(settings[0]));matches=[]
+            if not hashlib.sha256(raw).hexdigest().startswith(SCRAPER_SHA):
+                return result('SOURCE_FINGERPRINT_UNREVIEWED')
+            keys={n.value for n in ast.walk(ast.parse(raw)) if isinstance(n,ast.Constant)
+                  and type(n.value) is str and re.fullmatch(r'[A-Za-z0-9_.-]{1,100}',n.value)
+                  and 'aio' in n.value.lower() and any(x in n.value.lower() for x in ('url','manifest','endpoint'))}
+            counts['referenced_keys']=len(keys)
+            if len(settings)!=1:return result('MASTER_SETTINGS_MISSING_OR_AMBIGUOUS')
+            if settings[0].file_size>1_000_000:return result('SETTINGS_SIZE_LIMIT')
+            if not keys:return result('NO_REVIEWED_PROVIDER_SETTING_REFERENCE')
+            xml=z.read(settings[0])
+            # Reject document type/entity declarations instead of expanding
+            # any unexpected document structure.
+            if b'<!' in xml or b'\x00' in xml:return result('UNREVIEWED_SETTINGS_XML')
+            root=ET.fromstring(xml)
+            if root.tag!='settings':return result('UNREVIEWED_SETTINGS_XML')
+            matches=[];seen=set()
+            counts.update(matching_settings=0,empty=0,base_endpoints=0,other=0)
             for e in root.findall('setting'):
-                if e.get('id') not in keys:continue
-                value=e.get('value') or e.text or ''
+                key=e.get('id')
+                if key not in keys:continue
+                counts['matching_settings']+=1
+                if key in seen:return result('DUPLICATE_PROVIDER_SETTING')
+                seen.add(key)
+                if len(e) or (e.get('value') is not None and (e.text or '').strip()):
+                    return result('AMBIGUOUS_PROVIDER_SETTING_VALUE')
+                value=e.get('value',e.text or '')
+                if not value.strip():counts['empty']+=1;continue
                 try:uri(value,True)
-                except Hold:continue
-                matches.append(value)
-            return matches[0] if len(set(matches))==1 else None
-    except Exception:return None
+                except Hold:
+                    try:
+                        parsed=uri(value if urlsplit(value).path else value+'/')
+                        if not parsed.query and not parsed.path.endswith('/manifest.json'):
+                            counts['base_endpoints']+=1
+                        else:counts['other']+=1
+                    except (Hold,ValueError):counts['other']+=1
+                else:matches.append(value)
+            if len(set(matches))>1:return result('AMBIGUOUS_MANIFEST_SETTINGS')
+            if matches and (counts['base_endpoints'] or counts['other']):
+                return result('MULTIPLE_PROVIDER_CONFIG_SHAPES')
+            if matches:return result('REVIEWED_SAVED_MANIFEST',matches[0])
+            if not counts['matching_settings']:return result('NO_MATCHING_SAVED_PROVIDER_SETTING')
+            if counts['base_endpoints']:return result('BASE_ENDPOINT_ONLY')
+            if counts['other']:return result('UNSUPPORTED_PROVIDER_CONFIGURATION')
+            return result('PROVIDER_SETTING_EMPTY')
+    except Exception:return result('BACKUP_OR_SETTINGS_UNREADABLE')
+
+def saved_manifest(backup):
+    return saved_config(backup).manifest
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -192,14 +266,17 @@ def main():
     args=p.parse_args()
     title,imdb,s,e=FIXTURES[args.kind];media=Media(args.kind,imdb,s,e)
     print('PETFLIX supervised provider proof — '+title)
+    config=saved_config(args.backup)
+    for k,v in config.report().items():print(k+': '+str(v))
+    if not config.manifest:
+        print('HOLD: NO_COMPATIBLE_SAVED_MANIFEST; no provider request or configuration change.')
+        return 1
     if not sys.stdin.isatty():print('HOLD: INTERACTIVE_PARENT_TERMINAL_REQUIRED');return 1
     print('Use only a provider and title you have lawful access to. No playback is launched.')
-    if input('Confirm you are the parent and have authorized access [y/N]: ').strip().lower()!='y':return 1
-    manifest=saved_manifest(args.backup)
-    if manifest:
-        if input('An existing reviewed HTTPS manifest setting was found. Use it without displaying it [y/N]: ').strip().lower()!='y':manifest=None
-    if not manifest:manifest=getpass.getpass('Authorized provider HTTPS manifest URL (hidden): ').strip()
+    manifest=config.manifest
     try:
+        if input('Confirm you are the parent and authorize this saved provider for this title [y/N]: ').strip().lower()!='y':
+            print('HOLD: PARENT_NOT_AUTHORIZED');return 1
         uri(manifest,True)
         def host_approval(host):
             # Only hostname is shown to the local parent. Never reveal the URI.
