@@ -1,6 +1,6 @@
-# Ross cloud shadow / supervised player compatibility — 0.5.49~rc1
+# Ross cloud shadow / supervised player compatibility — 0.5.50~rc1
 
-This candidate starts from the exact published 0.5.41~rc1 recovery ZIP, digest 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4. It does not activate YouTube, unrestricted or general streaming movie/TV playback or automatic cloud replacement. It adds a bounded, one-use supervised existing-player test for Ross to the opt-in local-file playback candidate.
+The original supervised candidate started from the exact published 0.5.41~rc1 recovery ZIP, digest 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4. That earlier baseline did not activate YouTube, unrestricted or general streaming movie/TV playback or automatic cloud replacement. The 0.5.50 changes are documented at the end of this file.
 
 ## Reproduce
 
@@ -337,3 +337,39 @@ playback and YouTube controls remain unchanged. Production child playback
 remains unaccepted. Use only a supervised, lawfully accessed service with
 certificate verification enabled. This compatibility repair does not prove
 which gate failed on the actual Xbox or verify stream contents/provider TLS.
+
+## 0.5.50~rc1 — Ross catalogue playback candidate
+
+This opt-in candidate adds direct movie and season/episode selection from the
+existing Ross catalogue, using the existing TMDb Movies player configuration
+for parent-authorised media. It leaves adult profiles, cloud policy, YouTube,
+Safe Search, local-media playback, the recovery ZIP and the old supervised
+diagnostic unchanged. In idle Cricky, open the Ross parent setup and select
+**Enable / disable Ross movie and TV playback** once. The existing saved parent
+TMDb metadata key is required; it is used only for exact ID/title metadata.
+It is not a streaming credential, and is not copied into the child profile.
+
+The daily route checks the enabled flag, current profile, catalogue eligibility,
+exact metadata and episode identity, compatible existing direct player
+definition/dispatch, and the player's enabled status. Fixed file fingerprints,
+line numbers, version strings, and per-title parent arming are not required
+for the daily route. The optional old diagnostic retains its original checks.
+Metadata lookups for playback run off the watchdog thread. TV season lists
+load on demand; the existing bounded episode cache holds the selected season.
+The daily selector passes only a catalogue key or exact episode identity,
+never a source URL or arbitrary plugin path.
+
+The existing session/HTTPS/metadata checks and native watchdog remain in
+place. A matching title reported by the player is not independent source
+provenance or a guarantee of actual content. Parents must use authorised
+services and supervise initial acceptance. The add-on does not modify
+external player settings, certificate checks, source selection or credentials.
+A missing/disabled player, absent or incompatible episode player definition,
+metadata mismatch, catalogue revocation or playback metadata mismatch holds.
+The parent feature switch disables daily playback; 0.5.49~rc1 and the accepted
+0.5.41~rc1 remain unchanged rollback options.
+
+Offline candidate suite: 55/55 passed (43 existing + 12 new tests);
+local proof suite: 29 passed, one live-environment test skipped.
+Xbox playback, resume, Trakt and child navigation acceptance remain untested.
+Do not promote to production until those checks pass.

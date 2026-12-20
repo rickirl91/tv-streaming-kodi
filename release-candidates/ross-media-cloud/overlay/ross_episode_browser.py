@@ -108,7 +108,7 @@ def route(query):
         v=q[field][0];need(re.fullmatch(r'[1-9][0-9]{0,8}',v) and number(int(v),max_value));values.append(int(v))
     return key,*values
 
-def render(handle,query,root,guard,gui,plugin,local_rows=(),local_url=None):
+def render(handle,query,root,guard,gui,plugin,local_rows=(),local_url=None,stream_url=None):
     key,season,episode,episode_id=route(query)
     guard();item=eligible(root,key);cache=read(root)
     need(matches(cache,item))
@@ -135,6 +135,8 @@ def render(handle,query,root,guard,gui,plugin,local_rows=(),local_url=None):
             expected=dict(cache['show'],kind='tv',season=season,episode=q['episode'],episode_id=q['id'],episode_title=details['title'],episode_date=details['air_date'])
             if any(row['identity']==expected for row in local_rows):
                 target=local_url(selected);playable=True
+            elif callable(stream_url):
+                target=stream_url(selected)
         li.setProperty('IsPlayable','true' if playable else 'false')
         if item['poster']:li.setArt({'poster':'https://image.tmdb.org/t/p/w342'+item['poster']})
         plugin.addDirectoryItem(handle,target,li,isFolder=folder)
