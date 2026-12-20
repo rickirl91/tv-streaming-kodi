@@ -159,7 +159,7 @@ f022fe7479997383ee2470a87080a72b3bbd8e874511b52efaf7b7ddc89e00bb  archive/releas
 510a2264cf003849a1cbd90c1799eb1209b023ceb12c87e68dc253778908fe58  archive/releases/service.tvstreaming.nextepisode-0.2.2-RC.zip
 dc8c49ab31025b303e6fd027b5026880795f66ed85e3e83b5ee75361a2b3b0a5  archive/releases/service.tvstreaming.nextepisode-0.2.3-RC.zip
 c083deb7d5602e2874d9cba074e269b8c7b88deaf120f718c94905fcf76999ae  archive/releases/service.tvstreaming.nextepisode-0.2.4-RC.zip
-b0712fa42ce1e990f500725e5a0e0af60338a77fb230c4883a6027814ca75cbc  index.html
+9dae743412fabcd41c1c86f3fff68bb283820f82b60fbd94cde37e2292a45f14  index.html
 d7e4778dc536631bb9b574a637965728365cbabe3a44cf28cf77d401772a5327  plugin.video.streamrow-0.3.3-RC.zip
 d6db7a02cf9f559fb52f25d8c90c4880d9e809c670c7a935f9f1b6d64fbda6ac  plugin.video.tvstreaming.catalogue-0.2.3.zip
 70470513e5ad2f0040d9c3ea7742ce015c1b6f5cf6ce6a5cbc4e2060ec286ccd  plugin.video.tvstreaming.childsetup-0.5.0-RC.zip
@@ -190,6 +190,7 @@ f394309c97f7c4475b878e9f80278ad7a746e30f0a0189d9ac82011311d0658c  plugin.video.t
 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4  plugin.video.tvstreaming.curated-0.5.41~rc1.zip
 7d393a245c28d1af11e7e7f1bb4e3df836f1dcd6600ba3e66cd9b9e68b6846e1  plugin.video.tvstreaming.curated-0.5.44~rc1.zip
 a6f72d7bfb3f7679db1d73dd7fbad8125b537d165daf416dcf59d898441c7a07  plugin.video.tvstreaming.curated-0.5.48~rc1.zip
+2231677cf8718b948acba7f2f46e7347f15bee51fcf0e5622c39223d71e3236e  plugin.video.tvstreaming.curated-0.5.49~rc1.zip
 aaea1d11de758dd875850ed9d44abefd0b235bc1d5989679fe3e40c274c8ec16  plugin.video.tvstreaming.curated-0.5.9-RC.zip
 dc91670ed9ead7a90c61da07e8935909decd798de9560440e92749de0b5e8174  plugin.video.tvstreaming.guestprogress-0.3.8-RC.zip
 6d339e67207b76eccd83e56b4ad0eeb663f8e3b729f7c40e9cde47741192ee77  plugin.video.tvstreaming.homepersonalisation-0.1.18-RC.zip
