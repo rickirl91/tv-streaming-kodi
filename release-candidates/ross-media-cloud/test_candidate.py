@@ -202,7 +202,7 @@ class Candidate(unittest.TestCase):
                 self.assertIn(b'episodes.render',z.read(build.PREFIX+'directory.py'))
                 self.assertIn(b'episodes.matches',z.read(build.PREFIX+'wall.py'))
                 self.assertEqual(z.read(build.PREFIX+'resources/media/source-test.mp4'),(build.HERE/'fixture'/'source-test.mp4').read_bytes())
-                self.assertIn(b'0.5.48~rc1',z.read(build.PREFIX+'addon.xml'))
+                self.assertIn(b'0.5.49~rc1',z.read(build.PREFIX+'addon.xml'))
     def test_catalogue_schema_and_headers(self):
         b=body([item(),item('tv',456)]);s=m.validate_catalogue(b,NOW,headers(b));self.assertEqual(len(cat.visible(s,now=NOW)),2)
         self.assertEqual(s['items'][0]['title'],item()['title']);self.assertNotIn('checked_at',s['items'][0]);h=headers(b);h['ETag']='"wrong"'
@@ -397,6 +397,64 @@ class SupervisedStreaming(unittest.TestCase):
     def arm(self,kind='movie'):
         d=sm.arm_record(kind,sm.fixture_identity(self.root,kind,self.guard,self.now),self.now)
         core.tx.write(core.path(self.master,sm.REL),core.dump(d));return d
+    def source_fixture(self,mode_test='mode == "synthetic"'):
+        from unittest.mock import patch
+        import hashlib
+        home=self.master/'home';home.mkdir()
+        lib=home/'addons'/sm.contract.ADDON/'resources'/'lib'
+        (lib/'playback').mkdir(parents=True)
+        files={'entry.py':('\n'*1804+'def run_plugin():\n    if '+mode_test+':\n        pass\n        list_sources(params)\n').encode(),'playback/player.py':b'# synthetic player\n','playback/scraper.py':b'# synthetic scraper\n'}
+        for name,value in files.items():(lib/name).write_bytes(value)
+        def sha(n):return hashlib.sha256(files[n]).hexdigest()
+        self.addCleanup(patch.stopall)
+        patch.object(sm.contract,'EXPECTED_ENTRY',sha('entry.py')).start()
+        patch.object(sm,'PLAYER_SHA',sha('playback/player.py')).start()
+        patch.object(sm,'SCRAPER_SHA',sha('playback/scraper.py')).start()
+        return home,lib
+    def saved_template(self,home,relative,route,master=False,**extra):
+        base=self.master if master else home
+        prefix=('addon_data/'+sm.contract.HELPER+'/players/' if master else 'addons/'+sm.contract.HELPER+'/resources/players/')
+        path=base/(prefix+relative);path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text(json.dumps({'play_movie':route,**extra}))
+    def test_read_reviewed_source_and_equivalent_nested_player_templates(self):
+        from urllib.parse import urlsplit, parse_qs
+        home,lib=self.source_fixture()
+        first='plugin://'+sm.contract.ADDON+'/?mode=synthetic&type=movie&tmdb_id={tmdb}&imdb_id={imdb}&title={title_url}&year={year}'
+        second='plugin://'+sm.contract.ADDON+'/?year={year}&title={title_url}&imdb_id={imdb}&tmdb_id={tmdb}&type=movie&mode=synthetic'
+        self.saved_template(home,'one.json',first,master=True)
+        self.saved_template(home,'nested/two.json',second)
+        route=sm.route_for(home,self.master,'movie')
+        self.assertEqual(parse_qs(urlsplit(route).query),{'mode':['synthetic'],'type':['movie'],'tmdb_id':['920'],'imdb_id':['tt0317219'],'title':['Cars'],'year':['2006']})
+        self.saved_template(home,'mismatch.json',first.replace('mode=synthetic','mode=other'))
+        with self.assertRaises(sm.Hold) as e:sm.route_for(home,self.master,'movie')
+        self.assertEqual(e.exception.code,'TEMPLATE_DISPATCH_MISMATCH')
+    def test_reviewed_movie_no_saved_template_only_when_source_matches(self):
+        from urllib.parse import urlsplit,parse_qs
+        home,lib=self.source_fixture()
+        params=parse_qs(urlsplit(sm.route_for(home,self.master,'movie')).query)
+        self.assertEqual(params['tmdb_id'],['920']);self.assertEqual(params['mode'],['synthetic'])
+        with self.assertRaises(sm.Hold) as e:sm.route_for(home,self.master,'episode')
+        self.assertEqual(e.exception.code,'PLAYER_DEFINITION_MISSING')
+        (lib/'playback/scraper.py').write_bytes(b'changed')
+        with self.assertRaises(sm.Hold) as e:sm.route_for(home,self.master,'movie')
+        self.assertEqual(e.exception.code,'SCRAPER_SOURCE_CHANGED')
+    def test_ambiguous_dispatch_without_saved_template_holds(self):
+        home,lib=self.source_fixture('mode in ("synthetic", "other")')
+        with self.assertRaises(sm.Hold) as e:sm.route_for(home,self.master,'movie')
+        self.assertEqual(e.exception.code,'NO_SAVED_MOVIE_TEMPLATE')
+    def test_unreviewed_template_never_falls_back_to_recovered_movie(self):
+        home,lib=self.source_fixture()
+        self.saved_template(home,'wrong.json','plugin://'+sm.contract.ADDON+'/?mode=synthetic&type=movie&tmdb_id={tmdb}&imdb_id={imdb}&title={title_url}&year={year}',substitute=['unsafe'])
+        with self.assertRaises(sm.Hold) as e:sm.route_for(home,self.master,'movie')
+        self.assertEqual(e.exception.code,'PLAYER_DEFINITION_UNREVIEWED')
+    def test_parent_fixed_hold_diagnostics_do_not_write_arm(self):
+        from unittest.mock import Mock,patch
+        guard=Mock();D=Mock();D.select.return_value=0
+        with patch.object(sm,'route_for',side_effect=sm.Hold('PLAYER_SOURCE_CHANGED')):
+            sm.parent_arm(self.master.parent,self.master,self.root,guard,D)
+        D.ok.assert_called_once_with('Supervised test HOLD','Parent compatibility check: PLAYER_SOURCE_CHANGED. No playback or permission changed.')
+        D.yesno.assert_not_called();self.assertEqual(sm.read(self.master),(None,None))
+        self.assertNotIn('PLAYER_SOURCE_CHANGED',str(sm.Hold('PLAYER_SOURCE_CHANGED')))
     def test_exact_one_use_claim_and_revocation(self):
         from unittest.mock import patch
         for kind in ('movie','episode'):

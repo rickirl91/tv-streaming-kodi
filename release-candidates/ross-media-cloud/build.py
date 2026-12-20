@@ -6,7 +6,7 @@ ROOT=HERE.parents[1]
 BASE=ROOT/'plugin.video.tvstreaming.curated-0.5.41~rc1.zip'
 SHA='7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4'
 PREFIX='plugin.video.tvstreaming.curated/'
-OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.48~rc1.zip'
+OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.49~rc1.zip'
 
 def build(base=BASE,output=OUTPUT):
     if hashlib.sha256(base.read_bytes()).hexdigest()!=SHA:raise ValueError('Wrong recovery release')
@@ -204,7 +204,7 @@ def build(base=BASE,output=OUTPUT):
                 supervised.session=None
             active_status(player, watchdog, supervised)''')
     ])
-    path=PREFIX+'addon.xml';root=ET.fromstring(entries[path]);assert root.get('version')=='0.5.41~rc1';root.set('version','0.5.48~rc1');entries[path]=ET.tostring(root,encoding='utf-8',xml_declaration=True)
+    path=PREFIX+'addon.xml';root=ET.fromstring(entries[path]);assert root.get('version')=='0.5.41~rc1';root.set('version','0.5.49~rc1');entries[path]=ET.tostring(root,encoding='utf-8',xml_declaration=True)
     for name in ('ross_media_cloud.py','ross_media_sync.py','ross_media_source_proof.py','ross_media_adopt.py','ross_episode_browser.py','ross_local_media.py','ross_supervised_media.py'):
         entries[PREFIX+name]=(HERE/'overlay'/name).read_bytes()
     entries[PREFIX+'tmdbmovies_direct_contract.py']=(HERE/'proof'/'tmdbmovies_direct_contract.py').read_bytes()

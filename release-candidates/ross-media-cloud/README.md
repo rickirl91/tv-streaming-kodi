@@ -1,4 +1,4 @@
-# Ross cloud shadow / supervised player compatibility — 0.5.48~rc1
+# Ross cloud shadow / supervised player compatibility — 0.5.49~rc1
 
 This candidate starts from the exact published 0.5.41~rc1 recovery ZIP, digest 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4. It does not activate YouTube, unrestricted or general streaming movie/TV playback or automatic cloud replacement. It adds a bounded, one-use supervised existing-player test for Ross to the opt-in local-file playback candidate.
 
@@ -303,3 +303,37 @@ remain unaccepted. No production flags or settings changed. Once a lawful
 compatible source passes, consider the wider supervised catalogue path with
 the parent; this one-use fixture is not intended as the daily interface.
 
+
+
+## 0.5.49~rc1: supervised arming compatibility repair
+
+Xbox 0.5.48 showed a generic HOLD after choosing Arm Cars in idle Cricky;
+the parent confirmed Cars is visible in Ross's catalogue. This does not
+identify which installed-player gate failed. The revised parent arming
+screen states the precise fixed check code (catalogue identity, known source
+member missing/changed, invalid definition, dispatch mismatch, etc.) and
+never reports raw paths, templates, URLs, credentials or exception strings.
+The child-facing denial remains generic.
+
+Search only the previously reviewed saved player locations and bounded
+installed resources/players JSON, including nested packaged definitions.
+Canonicalize equivalent named query fields whose ordering alone differs.
+Hold on conflicting, substituted or unreviewed templates; no selection
+from multiple different definitions. When **no** TMDb Movies movie template
+is present, the Cars test alone may reconstruct the previously verified
+exact movie request contract from the immutable, fingerprint-matched
+installed source: a single static mode literal, exact run_plugin branch
+and list_sources call, fixed movie type and exact TMDb/IMDb/title/year
+binding. A missing/ambiguous dispatcher, changed source or incompatible
+saved definition still holds. No new resolver or provider mechanism.
+Episode tests still require a matching existing template.
+
+Offline tests include real parser/AST/definition discovery on synthetic
+files, equivalent reordered definitions, nested resources, missing-template
+recovery with known source, unreviewed/ambiguous rejection, source-change
+rejection and fixed parent HOLD messaging. The one-use arm, catalogue gate,
+HTTPS observable source gate, native watchdog, separate profiles, local
+playback and YouTube controls remain unchanged. Production child playback
+remains unaccepted. Use only a supervised, lawfully accessed service with
+certificate verification enabled. This compatibility repair does not prove
+which gate failed on the actual Xbox or verify stream contents/provider TLS.

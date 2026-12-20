@@ -33,17 +33,41 @@ FIXTURES={
  'movie':{'key':'movie:920','title':'Cars','date_year':'2006','tmdb':920,'imdb':'tt0317219','year':2006},
  'episode':{'key':'tv:82728','title':'Magic Xylophone','showname':'Bluey','tmdb':82728,'imdb':'tt7678620','season':1,'episode':1}
 }
-class Hold(ValueError):pass
-def need(ok):
-    if not ok:raise Hold('Supervised playback unavailable. Ask Mum or Dad for help.')
+class Hold(ValueError):
+    """Fixed parent diagnostic; child-facing message never includes source data."""
+    def __init__(self,code='SESSION_HELD'):
+        self.code=code
+        super().__init__('Supervised playback unavailable. Ask Mum or Dad for help.')
+
+def need(ok,code='SESSION_HELD'):
+    if not ok:raise Hold(code)
+
+def _mode_literal(test):
+    # Only a single literal equality or a one-element membership test.
+    if not isinstance(test,ast.Compare) or len(test.ops)!=1:return None
+    a,b=test.left,test.comparators[0];op=test.ops[0]
+    def name(x):return isinstance(x,ast.Name) and x.id=='mode'
+    def lit(x):return str(x.value) if isinstance(x,ast.Constant) and type(x.value) in (str,int) and contract.SAFE_LITERAL.fullmatch(str(x.value)) else None
+    if isinstance(op,ast.Eq):
+        return lit(b) if name(a) else lit(a) if name(b) else None
+    if isinstance(op,ast.In) and name(a) and isinstance(b,(ast.Tuple,ast.List,ast.Set)) and len(b.elts)==1:return lit(b.elts[0])
+    return None
+
+def _entry_branch(source):
+    try:tree=ast.parse(source)
+    except (SyntaxError,ValueError,TypeError):raise Hold('ENTRY_PARSE_FAILED') from None
+    funcs=[n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='run_plugin']
+    need(len(funcs)==1,'ENTRY_DISPATCH_SCOPE')
+    branches=[n for n in ast.walk(funcs[0]) if isinstance(n,ast.If) and n.lineno==1806]
+    need(len(branches)==1,'ENTRY_DISPATCH_BRANCH')
+    branch=branches[0]
+    body=ast.Module(body=branch.body,type_ignores=[])
+    need(any(isinstance(n,ast.Call) and ((isinstance(n.func,ast.Name) and n.func.id=='list_sources') or (isinstance(n.func,ast.Attribute) and n.func.attr=='list_sources')) and n.lineno==1808 for n in ast.walk(body)),'ENTRY_DISPATCH_CALL')
+    return funcs[0],branch
 
 def verify_entry(source,template):
-    # Match the same reviewed literal mode and list_sources branch as the
-    # actual supervised adult request proof, rather than a guessed mode.
-    tree=ast.parse(source);mode=dict(template.pairs).get('mode')
-    need(bool(mode))
-    funcs=[n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='run_plugin']
-    need(len(funcs)==1)
+    scope,branch=_entry_branch(source);mode=dict(template.pairs).get('mode')
+    need(bool(mode),'TEMPLATE_MODE_MISSING')
     def matches(n):
         if not isinstance(n,ast.Compare) or len(n.ops)!=1:return False
         a,b=n.left,n.comparators[0];op=n.ops[0]
@@ -51,53 +75,86 @@ def verify_entry(source,template):
         def lit(x):return isinstance(x,ast.Constant) and type(x.value) in (str,int) and str(x.value)==mode
         if isinstance(op,ast.Eq):return name(a) and lit(b) or name(b) and lit(a)
         return isinstance(op,ast.In) and name(a) and isinstance(b,(ast.Tuple,ast.List,ast.Set)) and any(lit(x) for x in b.elts)
-    branches=[n for n in ast.walk(funcs[0]) if isinstance(n,ast.If) and matches(n.test)]
-    need(len(branches)==1 and branches[0].lineno==1806)
-    body=ast.Module(body=branches[0].body,type_ignores=[])
-    need(any(isinstance(n,ast.Call) and ((isinstance(n.func,ast.Name) and n.func.id=='list_sources') or (isinstance(n.func,ast.Attribute) and n.func.attr=='list_sources')) and n.lineno==1808 for n in ast.walk(body)))
+    branches=[n for n in ast.walk(scope) if isinstance(n,ast.If) and matches(n.test)]
+    need(branches==[branch],'TEMPLATE_DISPATCH_MISMATCH')
 
-def reviewed_template(home,master,kind):
-    need(kind in FIXTURES)
-    # Strictly read only known source files and saved player definitions,
-    # never adult add-on settings, cookies or account storage.
-    directory=home/'addons'/contract.ADDON
-    raw=None
-    for name,prefix in [('entry.py',contract.EXPECTED_ENTRY),('playback/player.py',PLAYER_SHA),('playback/scraper.py',SCRAPER_SHA)]:
-        path=directory/'resources'/'lib'/name
-        need(path.is_file() and not path.is_symlink() and path.stat().st_size<=1_000_000)
-        data=path.read_bytes();need(hashlib.sha256(data).hexdigest().startswith(prefix))
-        if name=='entry.py':raw=data
-    places=[(master,'addon_data/'+contract.HELPER+'/players'),(master,'addon_data/'+contract.HELPER+'/reconfigured_players'),(home,'addons/'+contract.HELPER+'/resources/players')]
-    candidates=set();total=0
-    for base,rel in places:
-        folder=c.path(base,rel)
-        if not folder.is_dir():continue
-        for path in folder.glob('*.json'):
-            total+=1;need(total<=contract.MAX_DEFS)
-            d=c.load(c._read(base,rel+'/'+path.name,limit=contract.MAX_MEMBER));need(type(d) is dict)
-            value=d.get('play_'+kind)
-            if value is None or not (contract.refers_tmdb(value) or contract.refers_tmdb(d.get('plugin'))):continue
-            t,_=contract.contract(value,kind)
-            need(t is not None and not d.get('substitute'))
-            candidates.add(t)
-    need(len(candidates)==1);t=next(iter(candidates));pairs=dict(t.pairs)
+def _check_shape(t,kind,raw):
+    pairs=dict(t.pairs)
     fields={'mode','type','tmdb_id','imdb_id','title'}|({'year'} if kind=='movie' else {'season','episode','tv_show_title'})
-    need(t.path in ('','/') and set(pairs)==fields and pairs['tmdb_id']=='{tmdb}' and pairs['imdb_id']=='{imdb}' and pairs['title']=='{title_url}')
-    if kind=='movie':need(pairs['type']=='movie' and pairs['year']=='{year}')
-    else:need(pairs['type'] in ('tv','tvshow','episode') and pairs['season']=='{season}' and pairs['episode']=='{episode}' and pairs['tv_show_title']=='{showname_url}')
+    need(t.path in ('','/') and set(pairs)==fields and pairs['tmdb_id']=='{tmdb}' and pairs['imdb_id']=='{imdb}' and pairs['title']=='{title_url}','TEMPLATE_FIELDS_CHANGED')
+    if kind=='movie':need(pairs['type']=='movie' and pairs['year']=='{year}','TEMPLATE_MOVIE_TYPE_CHANGED')
+    else:need(pairs['type'] in ('tv','tvshow','episode') and pairs['season']=='{season}' and pairs['episode']=='{episode}' and pairs['tv_show_title']=='{showname_url}','TEMPLATE_EPISODE_TYPE_CHANGED')
     verify_entry(raw,t)
     return t
+
+def _reviewed_movie_without_saved_template(raw):
+    # The supervised adult backup proof verified the exact movie field
+    # binding and list_sources dispatch. Only when all fixed installed
+    # fingerprints match and no saved TMDb Movies definition was found,
+    # recover the single literal from that reviewed branch; never guess one.
+    _,branch=_entry_branch(raw);mode=_mode_literal(branch.test)
+    need(mode is not None,'NO_SAVED_MOVIE_TEMPLATE')
+    # Validation is identical to the saved-template path. No URL or provider
+    # credentials are obtained from config; only these fixed metadata fields.
+    template='plugin://'+contract.ADDON+'/?mode='+mode+'&type=movie&tmdb_id={tmdb}&imdb_id={imdb}&title={title_url}&year={year}'
+    t,_=contract.contract(template,'movie')
+    need(t is not None,'REVIEWED_MOVIE_TEMPLATE_REJECTED')
+    return _check_shape(t,'movie',raw)
+
+def reviewed_template(home,master,kind):
+    need(kind in FIXTURES,'UNKNOWN_TEST_KIND')
+    raw=None
+    for name,prefix,label in [('entry.py',contract.EXPECTED_ENTRY,'ENTRY'),('playback/player.py',PLAYER_SHA,'PLAYER'),('playback/scraper.py',SCRAPER_SHA,'SCRAPER')]:
+        try:
+            path=c.path(home,'addons/'+contract.ADDON+'/resources/lib/'+name)
+            need(path.is_file() and not path.is_symlink(),label+'_SOURCE_MISSING')
+            need(path.stat().st_size<=1_000_000,label+'_SOURCE_TOO_LARGE')
+            data=path.read_bytes()
+        except Hold:raise
+        except (OSError,ValueError):raise Hold(label+'_SOURCE_UNREADABLE') from None
+        need(hashlib.sha256(data).hexdigest().startswith(prefix),label+'_SOURCE_CHANGED')
+        if name=='entry.py':raw=data
+    places=[(master,'addon_data/'+contract.HELPER+'/players'),(master,'addon_data/'+contract.HELPER+'/reconfigured_players'),(home,'addons/'+contract.HELPER+'/resources/players')]
+    candidates={};total=0
+    for base,rel in places:
+        try:
+            folder=c.path(base,rel)
+            if not folder.is_dir():continue
+            # The original backup inventory recognises packaged player JSON
+            # under resources/players. Include nested installed folders only;
+            # never recurse through profile or add-on settings.
+            paths=folder.rglob('*.json') if base==home else folder.glob('*.json')
+            for path in paths:
+                total+=1;need(total<=contract.MAX_DEFS,'PLAYER_DEFINITION_LIMIT')
+                relative=path.relative_to(base).as_posix()
+                need(len(path.relative_to(folder).parts)<=5,'PLAYER_DEFINITION_DEPTH')
+                d=c.load(c._read(base,relative,limit=contract.MAX_MEMBER));need(type(d) is dict,'PLAYER_DEFINITION_DATA')
+                value=d.get('play_'+kind)
+                if value is None or not (contract.refers_tmdb(value) or contract.refers_tmdb(d.get('plugin'))):continue
+                t,_=contract.contract(value,kind)
+                need(t is not None and not d.get('substitute'),'PLAYER_DEFINITION_UNREVIEWED')
+                _check_shape(t,kind,raw)
+                # Kodi parses these as named query fields. Different ordering
+                # is not an alternative source or a different identity.
+                key=(t.path,tuple(sorted(t.pairs)))
+                candidates[key]=t
+        except Hold:raise
+        except (OSError,ValueError,TypeError,AttributeError):raise Hold('PLAYER_DEFINITION_UNREADABLE') from None
+    if not candidates and kind=='movie':return _reviewed_movie_without_saved_template(raw)
+    need(bool(candidates),'PLAYER_DEFINITION_MISSING')
+    need(len(candidates)==1,'PLAYER_DEFINITION_CONFLICT')
+    return next(iter(candidates.values()))
 
 def fixture_identity(root,kind,guard,now=None):
     f=FIXTURES[kind]
     if kind=='movie':
         i=local.current_identity(root,(f['key'],None,None,None),guard,now)
-        need(i['title']==f['title'] and i['date'][:4]==f['date_year']);return i
-    cache=episodes.read(root,now);need(cache is not None and cache['show']['key']==f['key'])
+        need(i['title']==f['title'] and i['date'][:4]==f['date_year'],'CATALOGUE_MOVIE_IDENTITY_CHANGED');return i
+    cache=episodes.read(root,now);need(cache is not None and cache['show']['key']==f['key'],'EPISODE_CACHE_UNAVAILABLE')
     hits=[e for s in cache['seasons'] if s['season']==f['season'] for e in s['episodes'] if e['episode']==f['episode']]
-    need(len(hits)==1)
+    need(len(hits)==1,'EPISODE_NOT_FOUND')
     i=local.current_identity(root,(f['key'],f['season'],f['episode'],hits[0]['id']),guard,now)
-    need(i['title']==f['showname'] and i['episode_title']==f['title']);return i
+    need(i['title']==f['showname'] and i['episode_title']==f['title'],'CATALOGUE_EPISODE_IDENTITY_CHANGED');return i
 
 def route_for(home,master,kind):
     t=reviewed_template(home,master,kind)
@@ -133,10 +190,20 @@ def parent_arm(home,master,root,guard,D):
         guard();c.tx.write(c.path(master,REL),None);D.ok('Supervised test','Disarmed.');return
     if choice not in (0,1):return
     kind=('movie','episode')[choice]
-    current=fixture_identity(root,kind,guard)
-    route_for(home,master,kind)
+    try:
+        try:current=fixture_identity(root,kind,guard)
+        except Hold:raise
+        except (ValueError,OSError,KeyError,TypeError):raise Hold('CATALOGUE_NOT_ELIGIBLE') from None
+        route_for(home,master,kind)
+    except Hold as exc:
+        D.ok('Supervised test HOLD','Parent compatibility check: '+exc.code+'. No playback or permission changed.');return
+    except (ValueError,OSError,TypeError,KeyError):
+        D.ok('Supervised test HOLD','Parent compatibility check: ROUTE_BUILD_FAILED. No playback or permission changed.');return
     if not D.yesno('Supervised streaming only','Keep a parent in the room. Use only services you are authorised to access, with certificate verification enabled. The existing player may mislabel the actual video or return a source dialog. The test only checks selected identity and reported playback metadata, not content. Arm one exact playback for 15 minutes?'):return
     guard();need(fixture_identity(root,kind,guard)==current)
+    try:route_for(home,master,kind)
+    except Hold as exc:
+        D.ok('Supervised test HOLD','Parent compatibility check: '+exc.code+'. No playback or permission changed.');return
     payload=c.dump(arm_record(kind,current));c.tx.write(c.path(master,REL),payload)
     guard();need(c._read(master,REL,limit=8192)==payload)
     D.ok('Supervised test armed','Switch to Ross. Open PETFLIX child setup video add-on, select Supervised playback test. Keep watching. The permission is one-use and expires after 15 minutes.')
