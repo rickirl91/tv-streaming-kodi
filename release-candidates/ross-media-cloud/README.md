@@ -184,3 +184,28 @@ The script stops on incomplete assessment coverage and does not change deployed
 flags or live Kodi. On full coverage it checks the exact pinned Worker contract,
 current recovery validator, two current snapshots and rollback of only the
 temporary catalogue. Deployment and actual Xbox acceptance remain separate.
+
+
+## Ross exact episode selection (0.5.46~rc1, 20 December)
+
+Initial executable episode-navigation pilot, built on exact 0.5.41 recovery
+and retaining all cloud import and source proof tools. In idle Cricky choose
+**Prepare Ross TV episodes**, pick an eligible show and one aired season, and
+use the existing parent TMDb metadata credential (or a masked one-use input).
+Only bounded metadata is written atomically to the Ross-local preview cache:
+show ID/title/date, season, exact episode number, episode ID, title and air
+date. No token, provider URL, credential, policy or playback setting is
+written. The cache expires after seven days; it is not episode-level content
+certification. Replacing the one-season preview is explicit.
+
+Prepared TV tiles in Ross directories and poster walls open the local
+episode list. Routes reject arbitrary parameters, non-TV IDs, substituted
+episode IDs, stale metadata and revoked catalogue eligibility. Episode rows
+are nonplayable: the selection contract rechecks current eligible show and
+cache. Unprepared titles retain the existing preview behavior. The recovery
+watchdog, local movie pilot, parental settings, catalogue and all YouTube
+modules remain byte-identical; only the parent menu and the scoped directory
+and wall paths change. No adult player changes. Parent confirmed ordinary
+TMDb Movies automatic source selection rather than manual picking; do not
+disable adult autoplay or treat a TMDb request as a verified media source.
+Actual child playback and Xbox episode UI are still unaccepted.
