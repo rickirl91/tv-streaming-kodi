@@ -371,3 +371,4 @@ fd2c8b2776a0a2eca165809f2ac0a37b4e4d100f8a17208c3c952142d5a67ac5  zips/script.tv
 9b4b2c15bf7ec182eade8b16035f9937052227566cff21840e3edcf6d22afbcf  plugin.video.tvstreaming.ria-0.1.1.zip
 59955b01c0791582b97d4e7ea97730977d587194eca869328523a09a274b5ea5  plugin.video.tvstreaming.ria-0.1.2.zip
 3582a15687a822c622099081625c2e4f47716d80b09bdf21fff74558fa91d772  script.tvstreaming.streamsource-0.1.0.zip
+a6f72d7bfb3f7679db1d73dd7fbad8125b537d165daf416dcf59d898441c7a07  plugin.video.tvstreaming.curated-0.5.48~rc1.zip
