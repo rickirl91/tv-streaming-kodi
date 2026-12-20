@@ -1,6 +1,6 @@
-# Ross cloud shadow / protected native local playback — 0.5.47~rc1
+# Ross cloud shadow / supervised player compatibility — 0.5.48~rc1
 
-This candidate starts from the exact published 0.5.41~rc1 recovery ZIP, digest 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4. It does not activate YouTube, general streaming movie/TV playback or automatic cloud replacement. It adds opt-in local-file playback and extends the existing service source predicate.
+This candidate starts from the exact published 0.5.41~rc1 recovery ZIP, digest 7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4. It does not activate YouTube, unrestricted or general streaming movie/TV playback or automatic cloud replacement. It adds a bounded, one-use supervised existing-player test for Ross to the opt-in local-file playback candidate.
 
 ## Reproduce
 
@@ -254,3 +254,52 @@ This version does **not** make those streams play in Ross or Ria. Do not
 install it just to retry the existing HTTP-source playback. A suitable
 streaming backend is still required; parent-supplied authorised local media
 is a usable optional fallback only after actual Xbox acceptance.
+
+
+## Parent-supervised existing-player compatibility (0.5.48~rc1, 20 December)
+
+The parent accepts residual opaque-source content mislabelling risk for
+supervised movie/TV viewing, rather than requiring independently attested
+provider media identity for this particular trial. This is a separate,
+disabled-by-default compatibility path, not replacement of local playback
+or authorization for arbitrary child streaming, Ria or YouTube.
+
+In idle Cricky choose **Arm supervised streaming test** from Ross parent
+setup. Only Cars (2006) and Bluey S1E1 (Magic Xylophone) are supported in
+this trial. For Bluey first prepare season 1 with the existing **Prepare
+Ross TV episodes** option. Both need current eligible catalogue metadata.
+The parent confirms supervision and authorised access using services with
+certificate verification enabled. A private one-use selection expires in
+15 minutes; the Ross curated video add-on root shows the armed test.
+Select it once. The existing TMDb Movies player must be enabled within Ross
+and match the reviewed installed source fingerprints and exact saved player
+request template. No credentials, account state or provider settings are
+copied or modified. No new scraper, source selection algorithm or fallback
+route is installed.
+
+The service consumes the arm before dispatch, verifies profile/database
+context and ongoing catalogue identity, requires the expected player
+metadata, exactly one AVStarted, one unchanged native HTTPS source without
+embedded authentication/headers and no multi-item playlist. It allows up
+to 750 ms of matching metadata and source before AVStarted, holds after
+60 seconds without start, and ends the session at stop, mismatch, new
+AVStarted, revoked/changed arm, catalogue change or profile change. It
+runs the existing watchdog outside that bounded session. No source URL is
+added to PETFLIX logs or saved; the existing player and Kodi logging are
+outside this guarantee. The HTTPS check does not attest upstream resolver
+TLS, legality or the contents of an opaque stream. Prior source inspection
+found a provider implementation with disabled TLS verification. Do not run
+a real test through an unverified or unauthorised provider, and do not
+enable such a provider or weaken TLS to obtain a pass.
+
+On normal observed playback ending the root reports OBSERVED_THEN_ENDED.
+OBSERVED_METADATA_ONLY means a source matched the observable conditions,
+not independently verified actual media identity. If the test stops or
+does not start, report the fixed status and what appeared on the TV; do
+not share logs, URLs, credentials or sensitive playback data. Offline tests
+cover the actual packaged watchdog and synthetic session/selection fixtures;
+actual Xbox playback, provider compatibility and normal child autoplay
+remain unaccepted. No production flags or settings changed. Once a lawful
+compatible source passes, consider the wider supervised catalogue path with
+the parent; this one-use fixture is not intended as the daily interface.
+

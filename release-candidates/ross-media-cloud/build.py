@@ -6,7 +6,7 @@ ROOT=HERE.parents[1]
 BASE=ROOT/'plugin.video.tvstreaming.curated-0.5.41~rc1.zip'
 SHA='7afe8dbc8a73016c8bbb9f9b41d6e85b24f6f3b9929a50183ecf22515f7c82b4'
 PREFIX='plugin.video.tvstreaming.curated/'
-OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.47~rc1.zip'
+OUTPUT=HERE/'build'/'plugin.video.tvstreaming.curated-0.5.48~rc1.zip'
 
 def build(base=BASE,output=OUTPUT):
     if hashlib.sha256(base.read_bytes()).hexdigest()!=SHA:raise ValueError('Wrong recovery release')
@@ -16,8 +16,12 @@ def build(base=BASE,output=OUTPUT):
     original=dict(entries)
     path=PREFIX+'default.py';s=entries[path].decode('utf-8')
     old=" mode=D.select('Ross parent setup',['Recover expired catalogue','Existing setup tools'])\n if mode<0:return\n"
-    new=""" mode=D.select('Ross parent setup',['Recover expired catalogue','Existing setup tools','Compare cloud catalogue (read-only)','Supervised local media source proof','Import full cloud catalogue (parent review)','Prepare Ross TV episodes','Manage verified local media'])
+    new=""" mode=D.select('Ross parent setup',['Recover expired catalogue','Existing setup tools','Compare cloud catalogue (read-only)','Supervised local media source proof','Import full cloud catalogue (parent review)','Prepare Ross TV episodes','Manage verified local media','Arm supervised streaming test'])
  if mode<0:return
+ if mode==7:
+  import ross_supervised_media as supervised
+  supervised.parent_arm(roots()[0],master,r,guard,D)
+  return
  if mode==6:
   import ross_local_media
   ross_local_media.parent_manage(r,master,guard,D,xbmcvfs)
@@ -57,7 +61,17 @@ def build(base=BASE,output=OUTPUT):
             source=source.replace(before,after)
         entries[path]=source.encode('utf-8')
     patch('directory.py',[
-        (" if query.startswith('?play='):\n  resolve_pilot(handle,query);return", """ if query.startswith('?local='):
+        (" if query.startswith('?play='):\n  resolve_pilot(handle,query);return", """ if query.startswith('?supervised='):
+  try:
+   import ross_supervised_media as supervised
+   root=ross_context();master=roots()[1]
+   def guard():
+    if ross_context()!=root or roots()[1]!=master:raise ValueError('Profile changed')
+   supervised.select(master,root,query,guard,xbmcgui.Window(10000))
+   xbmcgui.Dialog().notification('PETFLIX','Starting supervised playback…')
+  except Exception:xbmcgui.Dialog().ok('Playback unavailable','Ask Mum or Dad for help.')
+  xbmcplugin.endOfDirectory(handle,succeeded=False,cacheToDisc=False);return
+ if query.startswith('?local='):
   import ross_local_media as local
   success=False;li=xbmcgui.ListItem(offscreen=True)
   try:
@@ -76,6 +90,16 @@ def build(base=BASE,output=OUTPUT):
  if query.startswith('?play='):
   resolve_pilot(handle,query);return"""),
         ("  root=ross_context()\n  if query.startswith('?youtube='):","""  root=ross_context()
+  import ross_supervised_media as supervised
+  armed=supervised.available(roots()[1])
+  if armed and query in ('','?'):
+   li=xbmcgui.ListItem(label='Supervised playback test — '+armed['identity']['title'],offscreen=True)
+   li.setProperty('IsPlayable','false');xbmcplugin.addDirectoryItem(handle,supervised.selection_url(armed),li,isFolder=False)
+  if query in ('','?'):
+   status=xbmcgui.Window(10000).getProperty(supervised.STATUS)
+   if status in ('HELD','STARTING','WAITING_FOR_AVSTARTED','OBSERVED_METADATA_ONLY','OBSERVED_THEN_ENDED','STOPPED_BY_GUARD','ENDED_OR_NO_START','BUSY_OR_ALREADY_USED'):
+    li=xbmcgui.ListItem(label='Supervised test: '+status,offscreen=True)
+    li.setProperty('IsPlayable','false');xbmcplugin.addDirectoryItem(handle,c.URL+'?row=preview',li,isFolder=False)
   if query.startswith('?episodes='):
    import ross_episode_browser as episodes
    def guard():
@@ -93,13 +117,19 @@ def build(base=BASE,output=OUTPUT):
   episode_cache=episodes.read(root)
   import ross_local_media as local
   local_rows=local.display_rows(roots()[1])"""),
-        ("   xbmcplugin.addDirectoryItem(handle,pilot.play_url(item['key']) if playable else c.URL+'?row=preview',li,isFolder=not playable)","""   bound=local.eligible_movie(local_rows,item)
+        ("   xbmcplugin.addDirectoryItem(handle,pilot.play_url(item['key']) if playable else c.URL+'?row=preview',li,isFolder=not playable)","""   if armed and armed['kind']=='movie' and armed['identity']['key']==item['key']:
+    li.addContextMenuItems([('Supervised playback test','RunPlugin('+supervised.selection_url(armed)+')')])
+   bound=local.eligible_movie(local_rows,item)
    if bound:li.setProperty('IsPlayable','true')
    target=pilot.play_url(item['key']) if playable else (local.url((item['key'],None,None,None)) if bound else (episodes.url(item['key']) if episodes.matches(episode_cache,item) else c.URL+'?row=preview'))
    xbmcplugin.addDirectoryItem(handle,target,li,isFolder=not (playable or bound))""")
     ])
     patch('wall.py',[
-        ("   title_information(x['key'])", """   import ross_local_media as local
+        ("   title_information(x['key'])", """   import ross_supervised_media as supervised
+   armed=supervised.available(roots()[1])
+   if armed and armed['kind']=='movie' and armed['identity']['key']==x['key']:
+    self.close();xbmc.executebuiltin('RunPlugin('+supervised.selection_url(armed)+')');return
+   import ross_local_media as local
    if local.eligible_movie(local.display_rows(roots()[1]),current[x['key']]):
     self.close();xbmc.executebuiltin('PlayMedia('+local.url((x['key'],None,None,None))+')');return
    import ross_episode_browser as episodes
@@ -136,15 +166,54 @@ def build(base=BASE,output=OUTPUT):
             player.stop()
     watchdog = PlaybackWatchdog(stop_ross, request_async or (lambda _request, reply: reply(503, {})))''')
     ])
-    path=PREFIX+'addon.xml';root=ET.fromstring(entries[path]);assert root.get('version')=='0.5.41~rc1';root.set('version','0.5.47~rc1');entries[path]=ET.tostring(root,encoding='utf-8',xml_declaration=True)
-    for name in ('ross_media_cloud.py','ross_media_sync.py','ross_media_source_proof.py','ross_media_adopt.py','ross_episode_browser.py','ross_local_media.py'):
+    # One explicit compatibility session only. No opaque HTTP authorization
+    # outside the one-use supervised controller; legacy watchdog remains.
+    patch('ross_watchdog.py',[
+        ('''        self.started = False
+
+    def onAVStarted''','''        self.started = 0
+
+    def onAVStarted'''),
+        ('self.started = True','self.started += 1'),
+        ('''            self.started = False
+            return result''','''            self.started = 0
+            return result'''),
+        ('def active_status(player, watchdog):','def active_status(player, watchdog, supervised=None):'),
+        ('''        new_start = player.consume_start()
+        if active() != 'ross':''','''        new_start = player.consume_start()
+        if supervised is not None:
+            decision = supervised.observe(new_start,player.isPlayingVideo(),source,playlist)
+            if decision is not None:
+                safe_local = decision
+        if active() != 'ross':'''),
+        ('''    import youtube_dynamic
+    stop = Event()''','''    import youtube_dynamic
+    import ross_supervised_media
+    import xbmcgui
+    supervised = ross_supervised_media.Runtime(player,xbmcgui.Window(10000),active,roots,xbmc,xbmcvfs)
+    stop = Event()'''),
+        ('''    finally:
+        stop.set()''','''    finally:
+        try:supervised.window.clearProperty(ross_supervised_media.READY)
+        except Exception:pass
+        stop.set()'''),
+        ('''            active_status(player, watchdog)''','''            try:
+                supervised.before()
+            except Exception:
+                if supervised.session:supervised.session.close()
+                supervised.session=None
+            active_status(player, watchdog, supervised)''')
+    ])
+    path=PREFIX+'addon.xml';root=ET.fromstring(entries[path]);assert root.get('version')=='0.5.41~rc1';root.set('version','0.5.48~rc1');entries[path]=ET.tostring(root,encoding='utf-8',xml_declaration=True)
+    for name in ('ross_media_cloud.py','ross_media_sync.py','ross_media_source_proof.py','ross_media_adopt.py','ross_episode_browser.py','ross_local_media.py','ross_supervised_media.py'):
         entries[PREFIX+name]=(HERE/'overlay'/name).read_bytes()
+    entries[PREFIX+'tmdbmovies_direct_contract.py']=(HERE/'proof'/'tmdbmovies_direct_contract.py').read_bytes()
     fixture=(HERE/'fixture'/'source-test.mp4').read_bytes()
     if hashlib.sha256(fixture).hexdigest()!='284ec90559702de734e8c72620350e1d0003bc44c5ae215f341188827570e736':raise ValueError('Wrong synthetic test fixture')
     entries[PREFIX+'resources/media/source-test.mp4']=fixture
     # Preserve all original safeguards and recovery; only the explicit UI route/menu and version change.
     assert {k for k in original if original[k]!=entries[k]}=={PREFIX+'default.py',PREFIX+'addon.xml',PREFIX+'directory.py',PREFIX+'wall.py',PREFIX+'ross_watchdog.py'}
-    assert set(entries)-set(original)=={PREFIX+'ross_media_cloud.py',PREFIX+'ross_media_sync.py',PREFIX+'ross_media_source_proof.py',PREFIX+'ross_media_adopt.py',PREFIX+'ross_episode_browser.py',PREFIX+'ross_local_media.py',PREFIX+'resources/media/source-test.mp4'}
+    assert set(entries)-set(original)=={PREFIX+'ross_media_cloud.py',PREFIX+'ross_media_sync.py',PREFIX+'ross_media_source_proof.py',PREFIX+'ross_media_adopt.py',PREFIX+'ross_episode_browser.py',PREFIX+'ross_local_media.py',PREFIX+'ross_supervised_media.py',PREFIX+'tmdbmovies_direct_contract.py',PREFIX+'resources/media/source-test.mp4'}
     for name,value in entries.items():
         if name.endswith('.py'):ast.parse(value,filename=name)
         if name.endswith('.xml'):ET.fromstring(value)

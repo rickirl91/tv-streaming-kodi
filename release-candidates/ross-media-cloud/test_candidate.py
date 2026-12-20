@@ -4,13 +4,14 @@ import build
 BASE=Path(os.environ.get('PETFLIX_RECOVERY_ZIP',build.BASE))
 TMP=tempfile.TemporaryDirectory()
 with zipfile.ZipFile(BASE) as z:z.extractall(TMP.name)
-sys.path[:0]=[str(build.HERE/'overlay'),str(Path(TMP.name)/build.PREFIX)]
+sys.path[:0]=[str(build.HERE/'overlay'),str(build.HERE/'proof'),str(Path(TMP.name)/build.PREFIX)]
 import catalogue as cat
 import ross_media_cloud as m
 import ross_media_sync as sync
 import ross_media_source_proof as sourceproof
 import ross_episode_browser as episodes
 import ross_local_media as local
+import ross_supervised_media as sm
 import core
 NOW=1800000000
 
@@ -193,13 +194,15 @@ class Candidate(unittest.TestCase):
                 self.assertIn(build.PREFIX+'ross_media_adopt.py',z.namelist())
                 self.assertIn(build.PREFIX+'ross_episode_browser.py',z.namelist())
                 self.assertIn(build.PREFIX+'ross_local_media.py',z.namelist())
+                self.assertIn(build.PREFIX+'ross_supervised_media.py',z.namelist())
+                self.assertIn(b'supervised.before()',z.read(build.PREFIX+'ross_watchdog.py'))
                 self.assertIn(b'local.playing_allowed',z.read(build.PREFIX+'ross_watchdog.py'))
                 self.assertIn(b'pilot.match',z.read(build.PREFIX+'ross_watchdog.py'))
                 self.assertIn(b'Prepare Ross TV episodes',z.read(build.PREFIX+'default.py'))
                 self.assertIn(b'episodes.render',z.read(build.PREFIX+'directory.py'))
                 self.assertIn(b'episodes.matches',z.read(build.PREFIX+'wall.py'))
                 self.assertEqual(z.read(build.PREFIX+'resources/media/source-test.mp4'),(build.HERE/'fixture'/'source-test.mp4').read_bytes())
-                self.assertIn(b'0.5.47~rc1',z.read(build.PREFIX+'addon.xml'))
+                self.assertIn(b'0.5.48~rc1',z.read(build.PREFIX+'addon.xml'))
     def test_catalogue_schema_and_headers(self):
         b=body([item(),item('tv',456)]);s=m.validate_catalogue(b,NOW,headers(b));self.assertEqual(len(cat.visible(s,now=NOW)),2)
         self.assertEqual(s['items'][0]['title'],item()['title']);self.assertNotIn('checked_at',s['items'][0]);h=headers(b);h['ETag']='"wrong"'
@@ -374,5 +377,129 @@ class LocalMedia(unittest.TestCase):
             playing[0]=str(self.movie_path);svc(player,watchdog);self.assertEqual(len(stops),1)
             playing[0]='https://example.invalid/video.mp4';svc(player,watchdog);self.assertEqual(len(stops),2)
             profile[0]='cricky';svc(player,watchdog);self.assertEqual(len(stops),2)
+
+class SupervisedStreaming(unittest.TestCase):
+    def setUp(self):
+        import time
+        self.now=int(time.time())
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.master=Path(self.temp.name).resolve();self.root=self.master/'ross';self.root.mkdir()
+        self.movie=item('movie',920);self.movie.update(title='Cars',date='2006-06-09');self.movie.pop('checked_at')
+        self.tv=item('tv',82728);self.tv.update(title='Bluey',date='2018-10-01');self.tv.pop('checked_at')
+        self.snap=cat.seed(None,['IE'],now=self.now);self.snap['items']=[self.movie,self.tv]
+        self.snap['checked']={x['key']:self.now for x in self.snap['items']}
+        self.write_snapshot()
+        self.guard=lambda:None
+        show={'id':82728,'adult':False,'name':'Bluey','first_air_date':'2018-10-01'}
+        d={'season_number':1,'episodes':[{'show_id':82728,'season_number':1,'episode_number':1,'id':900,'name':'Magic Xylophone','air_date':'2018-10-01'}]}
+        episodes.save(self.root,episodes.normalize(self.tv,show,1,d,self.now),self.guard,self.tv)
+    def write_snapshot(self):core.tx.write(core.path(self.root,core.SNAP),core.dump(self.snap))
+    def arm(self,kind='movie'):
+        d=sm.arm_record(kind,sm.fixture_identity(self.root,kind,self.guard,self.now),self.now)
+        core.tx.write(core.path(self.master,sm.REL),core.dump(d));return d
+    def test_exact_one_use_claim_and_revocation(self):
+        from unittest.mock import patch
+        for kind in ('movie','episode'):
+            d=self.arm(kind)
+            with patch.object(sm,'route_for',return_value='plugin://fixture.invalid/?exact=1') as route:
+                used,payload,uri=sm.claim(self.master.parent,self.master,self.root,d['nonce'],self.guard,lambda:self.now)
+                self.assertTrue(used['used']);self.assertEqual(sm.read(self.master),(used,payload))
+                self.assertIsNone(sm.available(self.master,self.now))
+                with self.assertRaises(sm.Hold):sm.claim(self.master.parent,self.master,self.root,d['nonce'],self.guard,lambda:self.now)
+                self.assertEqual(route.call_count,1)
+        d=self.arm()
+        self.snap['blocked']=['movie:920'];self.write_snapshot()
+        with self.assertRaises(ValueError):sm.claim(self.master.parent,self.master,self.root,d['nonce'],self.guard,lambda:self.now)
+    def test_no_arm_wrong_nonce_and_timeout(self):
+        from unittest.mock import patch
+        with patch.object(sm,'route_for') as route:
+            with self.assertRaises(sm.Hold):sm.claim(self.master.parent,self.master,self.root,'0'*32,self.guard,lambda:self.now)
+            d=self.arm()
+            with self.assertRaises(sm.Hold):sm.claim(self.master.parent,self.master,self.root,'1'*32,self.guard,lambda:self.now)
+            with self.assertRaises(sm.Hold):sm.claim(self.master.parent,self.master,self.root,d['nonce'],self.guard,lambda:self.now+sm.ARM_TTL)
+            route.assert_not_called()
+    def test_metadata_compatible_session_no_independent_provenance(self):
+        d=self.arm();self.clock=[0.0];self.allowed=True
+        def new():return sm.Session(d,b'fixture',lambda:self.allowed,lambda:self.clock[0])
+        source='https://media.example.invalid/fixture.mp4';item={'title':'Cars','year':2006}
+        s=new();self.assertTrue(s.observe(0,True,source,False,item));self.assertIsNone(s.source)
+        self.clock[0]=.25;self.assertTrue(s.observe(1,True,source,False,item))
+        self.assertTrue(s.observe(0,True,source,False,item))
+        self.assertNotEqual(s.source,source)
+        self.assertFalse(s.observe(1,True,source,False,item))
+        self.assertFalse(s.observe(0,True,source,False,item))
+        for bad in ('http://media.example.invalid/file.mp4','plugin://other/video','https://user:pw@example.invalid/file.mp4','https://example.invalid/x.m3u','https://example.invalid/file.mp4|Cookie=x'):
+            self.assertFalse(new().observe(1,True,bad,False,item))
+        for bad in (dict(item,title='Another title'),dict(item,year=2007),dict(item,year=True),{'title':'Cars'},dict(item,uniqueid={'tmdb':'999'})):
+            self.assertFalse(new().observe(1,True,source,False,bad))
+        self.assertFalse(new().observe(1,True,source,True,item))
+        self.assertFalse(new().observe(2,True,source,False,item))
+        s=new();self.assertTrue(s.observe(1,True,source,False,item));self.assertFalse(s.observe(0,True,source+'?other=1',False,item))
+        s=new();self.assertTrue(s.observe(0,True,source,False,item));self.clock[0]+=1
+        self.assertFalse(s.observe(1,True,source,False,item))
+        s=new();self.assertTrue(s.observe(1,True,source,False,item));self.allowed=False
+        self.assertFalse(s.observe(0,True,source,False,item))
+    def test_selection_mailbox_requires_current_parent_arm_and_service(self):
+        from unittest.mock import Mock
+        d=self.arm()
+        window=Mock()
+        window.getProperty.return_value=str(self.now-10)
+        with self.assertRaises(sm.Hold):sm.select(self.master,self.root,'?supervised='+d['nonce'],self.guard,window)
+        window.setProperty.assert_not_called()
+        window.getProperty.return_value=str(self.now)
+        with self.assertRaises(sm.Hold):sm.select(self.master,self.root,'?supervised='+'0'*32,self.guard,window)
+        sm.select(self.master,self.root,'?supervised='+d['nonce'],self.guard,window)
+        window.setProperty.assert_called_once_with(sm.MAILBOX,d['nonce'])
+        self.assertFalse(sm.read(self.master)[0]['used'])
+    def test_exact_episode_metadata(self):
+        d=self.arm('episode')
+        i={'title':'Magic Xylophone','showtitle':'Bluey','season':1,'episode':1}
+        self.assertTrue(sm.metadata_ok(i,d['identity']))
+        for bad in (dict(i,episode=2),dict(i,season=True),dict(i,showtitle='Different'),dict(i,uniqueid={'tmdb':'999'})):
+            self.assertFalse(sm.metadata_ok(bad,d['identity']))
+    def test_packaged_watchdog_only_allows_explicit_session(self):
+        import ast
+        from lease_guard import PlaybackWatchdog
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        out=build.build(BASE,self.master/'candidate.zip')
+        with zipfile.ZipFile(out) as z:tree=ast.parse(z.read(build.PREFIX+'ross_watchdog.py'))
+        tree.body=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='active_status']
+        profile=['ross'];stops=[];source='https://example.invalid/fixture.mp4';starts=[1]
+        player=SimpleNamespace(isPlaying=lambda:True,isPlayingVideo=lambda:True,getPlayingFile=lambda:source,consume_start=lambda:starts.pop(0) if starts else 0,stop=lambda:stops.append(True))
+        xbmc=SimpleNamespace(PLAYLIST_VIDEO=1,PLAYLIST_MUSIC=0,PlayList=lambda _:SimpleNamespace(size=lambda:1))
+        env=dict(active=lambda:profile[0],approved_local_file=lambda _:False,xbmc=xbmc)
+        exec(compile(tree,'watchdog','exec'),env)
+        watchdog=PlaybackWatchdog(player.stop,lambda _req,reply:reply(503,{}))
+        active_status=env['active_status']
+        active_status(player,watchdog);self.assertEqual(len(stops),1)
+        d=self.arm();session=sm.Session(d,b'fixture',lambda:True)
+        monitor=SimpleNamespace(observe=lambda n,v,s,p:session.observe(n,v,s,p,{'title':'Cars','year':2006}))
+        starts[:]=[1];active_status(player,watchdog,monitor);self.assertEqual(len(stops),1)
+        active_status(player,watchdog,monitor);self.assertEqual(len(stops),1)
+        starts[:]=[1];active_status(player,watchdog,monitor);self.assertEqual(len(stops),2)
+        profile[0]='cricky';active_status(player,watchdog,monitor);self.assertEqual(len(stops),2)
+    def test_runtime_launches_only_one_claim_from_ross(self):
+        from unittest.mock import Mock,patch
+        from types import SimpleNamespace
+        import json
+        d=self.arm();props={sm.MAILBOX:d['nonce']};profile=['ross'];launch=[]
+        class Window:
+            def getProperty(self,key):return props.get(key,'')
+            def setProperty(self,key,value):props[key]=value
+            def clearProperty(self,key):props.pop(key,None)
+        def rpc(raw):
+            r=json.loads(raw)
+            return json.dumps({'jsonrpc':'2.0','id':1,'result':{'addon':{'addonid':sm.contract.ADDON,'version':sm.VERSION,'enabled':True}}})
+        xbmc=SimpleNamespace(PLAYLIST_VIDEO=1,PLAYLIST_MUSIC=0,PlayList=lambda _:SimpleNamespace(size=lambda:0),executeJSONRPC=rpc,executebuiltin=launch.append)
+        player=SimpleNamespace(isPlaying=lambda:False,consume_start=lambda:0)
+        rt=sm.Runtime(player,Window(),lambda:profile[0],lambda:(self.master.parent,self.master),xbmc,Mock())
+        rt.context=lambda:(self.master.parent,self.master,self.root,b'registry')
+        with patch.object(sm,'route_for',return_value='plugin://fixture.invalid/?exact=1'):
+            rt.before();self.assertEqual(launch,['PlayMedia(plugin://fixture.invalid/?exact=1)'])
+            self.assertTrue(sm.read(self.master)[0]['used'])
+            props[sm.MAILBOX]=d['nonce'];rt.before();self.assertEqual(len(launch),1)
+            profile[0]='cricky';rt.before();self.assertIsNone(rt.session)
+            profile[0]='ross';props[sm.MAILBOX]=d['nonce'];rt.before();self.assertEqual(len(launch),1)
 
 if __name__=='__main__':unittest.main(verbosity=2)
