@@ -19,3 +19,22 @@ class Audit(unittest.TestCase):
  def test_default(self):
   self.assertEqual(a.value({}, {'trakt_sync':('boolean','true')},'trakt_sync'),('true','default'))
 if __name__=='__main__':unittest.main()
+
+class Live(unittest.TestCase):
+ def test_error_code_no_payload(self):
+  import live,json
+  status,rows=live.query(lambda q:json.dumps({'id':1,'error':{'code':-32602,'message':'secret'}}),lambda:None,live.PROPERTIES)
+  self.assertEqual(status,'JSON-RPC error -32602');self.assertIsNone(rows)
+ def test_empty_directory(self):
+  import live,json
+  status,rows=live.query(lambda q:json.dumps({'id':1,'result':{'limits':{'total':0}}}),lambda:None,None)
+  self.assertEqual(rows,[])
+ def test_summary_no_title(self):
+  import live
+  rows=[{'title':'private','file':'plugin://plugin.video.themoviedb.helper/?tmdb_id=1','uniqueid':{'tmdb':'1'},'resume':{'position':2}}]
+  report=' '.join(live.summary(rows))
+  self.assertNotIn('private',report);self.assertNotIn('plugin://',report);self.assertIn('Rows with positive resume points: 1',report)
+ def test_provider_redaction(self):
+  import live
+  self.assertEqual(live.provider('Trakt'),'trakt')
+  self.assertEqual(live.provider('secret'), 'configured (value withheld)')

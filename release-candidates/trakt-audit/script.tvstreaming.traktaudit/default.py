@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 import guard as g
 
-TITLE='PETFLIX Trakt Audit 0.1.1'
+TITLE='PETFLIX Trakt Audit 0.1.2'
 PROFILES=('Cricky','Ricky','Christine','Ross')
 ADDONS=('plugin.video.themoviedb.helper','plugin.video.tmdbmovies','script.trakt')
 RELATED=re.compile(r'trakt|scrobbl|resume|playback.?progress|watched|watch.?history|sync',re.I)
@@ -77,6 +77,25 @@ def compare(snapshots, manifests):
 def main():
     import xbmc,xbmcgui,xbmcvfs,xbmcaddon
     d=xbmcgui.Dialog();master=Path(xbmcvfs.translatePath('special://masterprofile/'));active=xbmc.getInfoLabel('System.ProfileName');opened=False
+    def live_probe():
+        import live
+        root=g.canonical(xbmcvfs.translatePath('special://profile/'))
+        def active_guard():
+            g.need(active in ('Cricky','Standard','Ross') and xbmc.getInfoLabel('System.ProfileName')==active,'active profile changed')
+            g.need(g.canonical(xbmcvfs.translatePath('special://profile/'))==root,'active profile directory changed')
+            g.need(not xbmc.Player().isPlaying() and not xbmc.Monitor().abortRequested(),'stop playback; Kodi must be idle')
+        active_guard()
+        if d.yesno(TITLE,'Run read-only native Continue Watching request in this profile? It may take a moment.'):
+            d.textviewer(TITLE,active+'\n'+live.run(xbmc,xbmcaddon,active_guard))
+    if active in ('Cricky','Standard','Ross'):
+        try:
+            if active=='Ross':
+                live_probe();return
+            choice=d.select(TITLE,['Test active profile live integration','Compare saved family settings'])
+            if choice==0:live_probe();return
+            if choice!=1:return
+        except Exception:
+            d.ok(TITLE,'Live audit unavailable; no settings changed.');return
     def guard(unlocked=True):
         g.need(active in ('Cricky','Standard') and xbmc.getInfoLabel('System.ProfileName')==active,'Cricky profile required')
         g.need(g.canonical(xbmcvfs.translatePath('special://profile/'))==g.canonical(master),'native master profile required')
