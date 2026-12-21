@@ -38,3 +38,19 @@ class Live(unittest.TestCase):
   import live
   self.assertEqual(live.provider('Trakt'),'trakt')
   self.assertEqual(live.provider('secret'), 'configured (value withheld)')
+
+class PlaybackProbe(unittest.TestCase):
+ def test_missing(self):
+  import playback_probe as p
+  self.assertEqual(p.classify('',('tv','12','1','2')),'missing')
+ def test_exact_episode(self):
+  import playback_probe as p
+  raw='{"tmdb_type":"episode","tmdb_id":"12","season":1,"episode":2}'
+  self.assertEqual(p.classify(raw,('tv','12','1','2')),'matches exact Kodi identity')
+  self.assertEqual(p.classify(raw,('tv','12','1','3')),'does not match exact Kodi identity')
+ def test_incomplete(self):
+  import playback_probe as p
+  self.assertEqual(p.classify('{"tmdb_type":"episode","tmdb_id":"12","season":1}',None),'present but incomplete')
+ def test_unverified_actual(self):
+  import playback_probe as p
+  self.assertEqual(p.classify('{"tmdb_type":"movie","tmdb_id":12}',None),'present; actual Kodi identity incomplete')

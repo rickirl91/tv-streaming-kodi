@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 import guard as g
 
-TITLE='PETFLIX Trakt Audit 0.1.2'
+TITLE='PETFLIX Trakt Audit 0.1.3'
 PROFILES=('Cricky','Ricky','Christine','Ross')
 ADDONS=('plugin.video.themoviedb.helper','plugin.video.tmdbmovies','script.trakt')
 RELATED=re.compile(r'trakt|scrobbl|resume|playback.?progress|watched|watch.?history|sync',re.I)
@@ -77,23 +77,30 @@ def compare(snapshots, manifests):
 def main():
     import xbmc,xbmcgui,xbmcvfs,xbmcaddon
     d=xbmcgui.Dialog();master=Path(xbmcvfs.translatePath('special://masterprofile/'));active=xbmc.getInfoLabel('System.ProfileName');opened=False
-    def live_probe():
-        import live
+    def live_menu():
+        import live,playback_probe
         root=g.canonical(xbmcvfs.translatePath('special://profile/'))
         def active_guard():
             g.need(active in ('Cricky','Standard','Ross') and xbmc.getInfoLabel('System.ProfileName')==active,'active profile changed')
             g.need(g.canonical(xbmcvfs.translatePath('special://profile/'))==root,'active profile directory changed')
-            g.need(not xbmc.Player().isPlaying() and not xbmc.Monitor().abortRequested(),'stop playback; Kodi must be idle')
+            g.need(not xbmc.Monitor().abortRequested(),'Kodi shutting down')
         active_guard()
-        if d.yesno(TITLE,'Run read-only native Continue Watching request in this profile? It may take a moment.'):
-            d.textviewer(TITLE,active+'\n'+live.run(xbmc,xbmcaddon,active_guard))
+        options=['Test active profile live integration','Observe next playback','View last playback observation']
+        if active!='Ross':options.append('Compare saved family settings')
+        choice=d.select(TITLE,options)
+        if choice==0:
+            def idle_guard():
+                active_guard();g.need(not xbmc.Player().isPlaying(),'stop playback; Kodi must be idle')
+            idle_guard()
+            if d.yesno(TITLE,'Run read-only native Continue Watching request in this profile? It may take a moment.'):
+                d.textviewer(TITLE,active+'\n'+live.run(xbmc,xbmcaddon,idle_guard))
+        elif choice==1:playback_probe.run(xbmc,xbmcgui,xbmcaddon,active,active_guard)
+        elif choice==2:playback_probe.report(xbmcgui,active,active_guard)
+        elif choice==3 and active!='Ross':return True
+        return False
     if active in ('Cricky','Standard','Ross'):
         try:
-            if active=='Ross':
-                live_probe();return
-            choice=d.select(TITLE,['Test active profile live integration','Compare saved family settings'])
-            if choice==0:live_probe();return
-            if choice!=1:return
+            if not live_menu():return
         except Exception:
             d.ok(TITLE,'Live audit unavailable; no settings changed.');return
     def guard(unlocked=True):
