@@ -1,0 +1,8 @@
+# Ross 0.5.59~rc1 — manual acceptance
+Baseline 0.5.58~rc1 (SHA verified). No changes to player selection, Trakt, catalogue or Next Episode eligibility. The 0.2.7~rc1 Next Episode service remains installed.
+
+The positively observed no-error context action suggests a Kodi action-versus-resolve handover difference. For normal catalogue requests with a real directory handle, complete the directory callback before queueing the existing guarded action. For RunPlugin without a handle, omit endOfDirectory(-1). Never report a fake resolved media URL. A caller actually requesting a resolved URL may still report failure; this is a timing/order candidate, not an accepted fix.
+
+On Ross, open the TV Streaming Child Profile Setup script while idle and choose **Inspect last playback identity** after playing an approved episode for 15 seconds and stopping. It shows only fixed comparison codes for title, series title, season, episode, year, TMDb ID / parent TMDb ID separately for JSON-RPC and the video tag, whether a Next Episode offer was present, and entry kind. No raw titles, IDs, stream locations, tokens or passwords. It retains the latest sample until new selection/profile change/restart. The report does not override existing monitor mismatches or approve uncertain successor identity.
+
+Manual acceptance: install while idle in Cricky, restart, switch to Ross, open fresh season list. Try the normal episode tile once. Stop and capture last playback identity report. Then use Play approved episode once, stop, and capture another report. If normal selection errors but context action does not, keep using context action during testing. The Next Episode overlay can remain withheld until identity is verified. Rollback 0.5.58. No auto-update configuration changes.
