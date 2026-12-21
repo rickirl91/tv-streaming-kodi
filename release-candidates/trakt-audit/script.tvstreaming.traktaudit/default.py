@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 import guard as g
 
-TITLE='PETFLIX Trakt Audit 0.1.0'
+TITLE='PETFLIX Trakt Audit 0.1.1'
 PROFILES=('Cricky','Ricky','Christine','Ross')
 ADDONS=('plugin.video.themoviedb.helper','plugin.video.tmdbmovies','script.trakt')
 RELATED=re.compile(r'trakt|scrobbl|resume|playback.?progress|watched|watch.?history|sync',re.I)
