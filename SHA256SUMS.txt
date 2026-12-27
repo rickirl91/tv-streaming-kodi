@@ -374,3 +374,4 @@ c8622cf4e9545afbf6bf59659243edfbf470ec051018e7ae8b2fd371bf6507dc  zips/script.tv
 c8622cf4e9545afbf6bf59659243edfbf470ec051018e7ae8b2fd371bf6507dc  zips/script.tvstreaming.profilesetup/script.tvstreaming.profilesetup-0.2.5-Guest-RC.zip
 fd2c8b2776a0a2eca165809f2ac0a37b4e4d100f8a17208c3c952142d5a67ac5  zips/script.tvstreaming.searchbutton-0.1.0-RC.zip
 273a4a30e323fbd52b8cfe3ed297a38e5315793f4d65ba20a69c58e10e7f4d96  script.tvstreaming.configmanager-0.1.4.zip
+90b72147e6926237383399ed3c64f654b9c04a34d6beac67b0b8ffe15f6ae79c  script.tvstreaming.configmanager-0.1.5.zip
